@@ -258,7 +258,8 @@ else
     local start_with = G_reader_settings:readSetting("start_with") or "filemanager"
 
     local QuickStart = require("ui/quickstart")
-    if not QuickStart:isShown() then
+    -- khome: a khome session starts with khome's own welcome, not KOReader's quick-start guide.
+    if not QuickStart:isShown() and os.getenv("KHOME") ~= "1" then
         start_with = "last"
         last_file = QuickStart:getQuickStart()
     end

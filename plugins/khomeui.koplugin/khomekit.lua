@@ -1851,6 +1851,7 @@ local Cover = WidgetContainer:extend{
     image = nil,    -- path of a picture to use as the cover (the store)
     width = nil,
     height = nil,
+    valign = nil,   -- "bottom": stand the picture on the bottom of its box (default: the middle)
 }
 
 function Cover:init()
@@ -1914,7 +1915,8 @@ function Cover:build(first)
         end
         content = placeholder(self.width, self.height, title, authors)
     end
-    self[1] = CenterContainer:new{ dimen = Geom:new{ w = self.width, h = self.height }, content }
+    local Box = self.valign == "bottom" and BottomContainer or CenterContainer
+    self[1] = Box:new{ dimen = Geom:new{ w = self.width, h = self.height }, content }
 end
 
 function Cover:getSize()

@@ -19,8 +19,10 @@ local HorizontalGroup = require("ui/widget/horizontalgroup")
 local HorizontalSpan = require("ui/widget/horizontalspan")
 local LeftContainer = require("ui/widget/container/leftcontainer")
 local OverlapGroup = require("ui/widget/overlapgroup")
+local ProgressWidget = require("ui/widget/progresswidget")
 local RightContainer = require("ui/widget/container/rightcontainer")
 local Size = require("ui/size")
+local TopContainer = require("ui/widget/container/topcontainer")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
@@ -39,6 +41,8 @@ local Lib = Books.Library
 local floor, max, min = math.floor, math.max, math.min
 
 local Library = {
+    COVER_MM = 21,     -- covers are at least this wide when the screen has room for two rows of them
+    COVER_MIN_MM = 17, -- and never narrower than this while two rows fit
     page = 1,          -- page of the books grid
     group_page = 1,    -- page of the list of groups
     query = nil,       -- what is being searched for, if anything
@@ -101,30 +105,6 @@ function Library.groups(by)
         for _i, g in ipairs(groups) do g.books = Books.sort(g.books, Library.sort()) end
     end
     return groups
-end
-
---[[--
-How many covers fit: as many rows as keep covers at least `min_cover_w` wide.
-Returns columns, rows, cover_w, cover_h for an area of width x height where each
-cell also holds `text_h` of text and `gap` around the cover.
---]]
-function Library.gridGeometry(width, height, text_h, min_cover_w, gap)
-    for rows = 6, 1, -1 do
-        local cover_h = floor(height / rows) - text_h - 2 * gap
-        local cover_w = floor(cover_h / 1.5)
-        if cover_w >= min_cover_w or rows == 1 then
-            -- One row on a tall screen: don't let a single cover fill the screen.
-            local max_w = floor(width / 2) - 2 * gap
-            if cover_w > max_w then
-                cover_w = max_w
-                cover_h = floor(cover_w * 1.5)
-            end
-            cover_w = max(1, cover_w)
-            cover_h = max(1, cover_h)
-            local columns = max(1, min(8, floor(width / (cover_w + 2 * gap))))
-            return columns, rows, cover_w, cover_h
-        end
-    end
 end
 
 -- ----------------------------------------------------------------------------
@@ -358,17 +338,43 @@ end
 -- ----------------------------------------------------------------------------
 -- Drawing books
 
-local function bookTile(shell, book, cell_w, geometry)
-    local gap = geometry.gap
+local function bookTile(shell, book, cell_w, g)
+    local gap = g.gap
+    local text_w = cell_w - gap
+    local text = VerticalGroup:new{
+        align = "center",
+        Kit.text(book.title, "small", {
+            bold = true, wrap = true, align = "center", max_lines = g.title_lines, width = text_w,
+        }),
+    }
+    local authors = g.author and Books.authorsLine(book)
+    if authors then
+        -- The author gets the line a short title leaves free.
+        local free = g.title_lines + 1 - min(g.title_lines, text[1]:getAllLineCount())
+        table.insert(text, Kit.text(authors, "small", {
+            wrap = free > 1, align = "center", max_lines = free, width = text_w,
+        }))
+    end
+    -- How far along, for a book that is being read.
+    local bar
+    if book.status == "reading" then
+        bar = ProgressWidget:new{
+            width = g.cover_w, height = g.bar_h, percentage = max(0, min(1, book.percent or 0)),
+            margin_h = 0, margin_v = 0, radius = 0, bordersize = Size.border.default,
+            fillcolor = Blitbuffer.COLOR_BLACK,
+        }
+    else
+        bar = VerticalSpan:new{ width = g.bar_h }
+    end
     return Kit.tappable{
         VerticalGroup:new{
             align = "center",
-            Kit.cover{ book = book, width = geometry.cover_w, height = geometry.cover_h },
+            -- Covers stand on one line, whatever their shape.
+            Kit.cover{ book = book, width = g.cover_w, height = g.cover_h, valign = "bottom" },
             VerticalSpan:new{ width = floor(gap / 2) },
-            CenterContainer:new{
-                dimen = Geom:new{ w = cell_w - gap, h = geometry.text_h - floor(gap / 2) },
-                Kit.text(book.title, "small", { width = cell_w - gap }),
-            },
+            bar,
+            VerticalSpan:new{ width = gap - floor(gap / 2) },
+            TopContainer:new{ dimen = Geom:new{ w = text_w, h = g.text_h }, text },
         },
         on_tap = function() Library.openBook(shell, book) end,
         on_hold = function() Library.bookSheet(shell, book) end,
@@ -432,16 +438,19 @@ function Library.booksView(shell, books, width, height, memory, empty_text)
         return Kit.Grid:new(common)
     end
     local gap = floor(pad / 2)
-    local text_h = Kit.text("Ag", "small"):getSize().h + gap
-    local min_cover_w = Kit.mm(17)
-    local columns, rows, cover_w, cover_h = Library.gridGeometry(width, height, text_h, min_cover_w, gap)
-    if #books > columns * rows then
-        columns, rows, cover_w, cover_h =
-            Library.gridGeometry(width, height - Kit.pagerHeight(), text_h, min_cover_w, gap)
+    local probe = Kit.text("Ag", "small", { bold = true, wrap = true, width = Kit.touch_size() })
+    local sizes = {
+        line_h = probe:getLineHeight(), bar_h = max(4, floor(pad / 3)), gap = gap,
+        comfortable_w = Kit.mm(Library.COVER_MM), min_w = Kit.mm(Library.COVER_MIN_MM),
+    }
+    probe:free()
+    local g = Books.coverGrid(width, height, sizes)
+    if #books > g.columns * g.rows then
+        g = Books.coverGrid(width, height - Kit.pagerHeight(), sizes)
     end
-    local geometry = { cover_w = cover_w, cover_h = cover_h, text_h = text_h, gap = gap }
-    common.columns, common.rows = columns, rows
-    common.cell = function(book, w) return bookTile(shell, book, w, geometry) end
+    g.gap, g.bar_h = gap, sizes.bar_h
+    common.columns, common.rows = g.columns, g.rows
+    common.cell = function(book, w) return bookTile(shell, book, w, g) end
     return Kit.Grid:new(common)
 end
 
@@ -502,13 +511,6 @@ local function optionsPage(shell)
         rows = function()
             local hidden = #Lib:hiddenBooks()
             return {
-                Kit.row{
-                    title = _("Hidden books"),
-                    subtitle = _("Books you hid from Home and the Library. Hold one to show it again."),
-                    value = hidden > 0 and Books.countText(hidden) or _("None"),
-                    chevron = true,
-                    on_tap = function() Kit.push(hiddenPage(shell)) end,
-                },
                 Kit.choiceRow{
                     title = _("Sort by"), subtitle = _("The order books are shown in."),
                     items = SORT_ITEMS, value_func = Library.sort,
@@ -528,6 +530,13 @@ local function optionsPage(shell)
                     title = _("View"), subtitle = _("Show book covers or a list of titles."),
                     items = VIEW_ITEMS, value_func = Library.view,
                     on_choose = function(v) choose("khome_library_view", v) end,
+                },
+                Kit.row{
+                    title = _("Hidden books"),
+                    subtitle = _("Books you hid from Home and the Library. Hold one to show it again."),
+                    value = hidden > 0 and Books.countText(hidden) or _("None"),
+                    chevron = true,
+                    on_tap = function() Kit.push(hiddenPage(shell)) end,
                 },
             }
         end,

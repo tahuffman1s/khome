@@ -87,6 +87,12 @@ wait(5)
 shot("library_grid")
 local tiles = H.bookWidgets()
 assert(#tiles == #Lib.books, "every book should have a tile, got " .. #tiles)
+-- Covers are big enough to tell the books apart, and each has its title under it.
+local covers = H.find(shell[1], function(w) return rawget(w, "valign") == "bottom" end)
+assert(#covers == #tiles, "every tile should have a cover")
+for _, cover in ipairs(covers) do
+    assert(cover.width >= H.Kit.mm(17), "covers should be at least 17 mm wide, got " .. cover.width .. " px")
+end
 
 -- Hold a book: the sheet
 hold(H.centre(tiles[1]))

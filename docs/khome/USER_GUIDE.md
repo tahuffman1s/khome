@@ -29,7 +29,9 @@ With no books yet, Home offers the two quickest ways to get some.
 Every book on the Kindle.
 
 - **Search** looks in titles, authors and file names.
-- **Show as list / Show as covers** switches between the two views.
+- **Show as list / Show as covers** switches between the two views. Covers are big,
+  with the title under each one; a bar under a cover shows how far you have read.
+  The list fits more books on a page and shows the author too.
 - **Sort and filter**: sort by recently read, title, author or date added; show all,
   unread, reading or finished; group by author, series or collection.
 - **Tap** a book to open it. **Hold** a book for more: details, add to or remove from a

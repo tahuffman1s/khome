@@ -14,6 +14,8 @@ on the Kindle's drive, or deleting the `khome` folder, makes it start the normal
   (covers or list, sort, filter, groups, search), and a bar at the bottom for Home,
   Library, Store, Apps and Settings.
 - Hide a book from Home and the Library without deleting it, and bring it back later.
+- Big covers in the Library, each with its whole title under it and a bar showing how
+  far you have read.
 - A welcome the first time: language, Wi-Fi, time zone, text size and a short tour.
 - Store with free libraries of books, in English, Polish, Spanish and French. Nothing is sold.
 - Books bought from the Kindle Store can't be opened in khome; khome says how many

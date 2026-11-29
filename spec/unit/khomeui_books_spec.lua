@@ -212,6 +212,67 @@ describe("khome library logic", function()
             assert.truthy(Books.countText(5):find("5 books", 1, true))
         end)
     end)
+    describe("laying out covers", function()
+        -- Sizes as on a 6.8" Kindle (300 dpi): 21 mm is 249 px, 17 mm is 201 px.
+        local big = { line_h = 49, bar_h = 8, gap = 12, comfortable_w = 249, min_w = 201 }
+        -- And on an old 6" one (167 dpi).
+        local small = { line_h = 27, bar_h = 4, gap = 7, comfortable_w = 139, min_w = 112 }
+
+        it("shows two rows of big covers with the whole text when there is room", function()
+            local g = Books.coverGrid(1236, 1205, big)
+            assert.are.same({ 2, 4, 2, true }, { g.rows, g.columns, g.title_lines, g.author })
+            assert.is_true(g.cover_w >= big.comfortable_w)
+        end)
+
+        it("gives up the author before it makes covers small", function()
+            local g = Books.coverGrid(1236, 1095, big) -- the same screen, with the page buttons
+            assert.are.same({ 2, 4, 2, false }, { g.rows, g.columns, g.title_lines, g.author })
+            assert.is_true(g.cover_w >= big.comfortable_w)
+        end)
+
+        it("keeps two rows on a small screen, with covers no narrower than the least", function()
+            local g = Books.coverGrid(600, 500, small)
+            assert.are.equal(2, g.rows)
+            assert.is_true(g.cover_w >= small.min_w and g.cover_w < small.comfortable_w)
+            assert.are.equal(2, g.title_lines)
+        end)
+
+        it("uses more rows on a big screen", function()
+            local g = Books.coverGrid(1860, 1925, big)
+            assert.are.equal(3, g.rows)
+            assert.is_true(g.columns >= 5 and g.author)
+        end)
+
+        it("falls back to one row, and never lets one cover fill the screen", function()
+            local g = Books.coverGrid(1236, 420, big)
+            assert.are.equal(1, g.rows)
+            local tall = Books.coverGrid(600, 3000, { line_h = 27, bar_h = 4, gap = 7, comfortable_w = 5000, min_w = 5000 })
+            assert.are.equal(1, tall.rows)
+            assert.is_true(tall.cover_w <= 300)
+            assert.is_true(tall.columns >= 2)
+        end)
+
+        it("always fits what it lays out into the space it was given", function()
+            for _, m in ipairs({ big, small }) do
+                for width = 300, 2000, 137 do
+                    for height = 150, 2600, 173 do
+                        local g = Books.coverGrid(width, height, m)
+                        local where = width .. "x" .. height
+                        assert.is_true(g.columns >= 1 and g.rows >= 1, where)
+                        assert.is_true(g.cover_w >= 1 and g.cover_h >= 1, where)
+                        assert.is_true(g.cover_h <= math.floor(g.cover_w * 1.5), where)
+                        if width >= 2 * (m.min_w + 2 * m.gap) then
+                            assert.is_true(g.columns * (g.cover_w + 2 * m.gap) <= width, where)
+                        end
+                        if g.rows > 1 then
+                            assert.is_true(g.rows * (g.cover_h + g.text_h + m.bar_h + 3 * m.gap) <= height, where)
+                        end
+                    end
+                end
+            end
+        end)
+    end)
+
     describe("which books are shown", function()
         it("takes in books read from outside the library folder, but not system files", function()
             local known = { ["/lib/a.epub"] = true }

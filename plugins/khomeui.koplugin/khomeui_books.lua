@@ -313,6 +313,67 @@ function Books.progressText(book)
     return T(_("%1% read"), percent)
 end
 
+-- What goes under a cover, richest first: the title on up to two lines and the author.
+-- A screen without room gives up the author, then the title's second line, before its
+-- covers get small.
+Books.TILE_TEXT = {
+    { title_lines = 2, author = true },
+    { title_lines = 2, author = false },
+    { title_lines = 1, author = false },
+}
+
+--[[--
+How covers are laid out in an area of width x height. A cover you can read is what
+tells you which book it is, so covers come first: as many rows as keep them at least
+`comfortable_w` wide with the full text under them; then less text; then covers down
+to `min_w`; and one row when even that doesn't fit two.
+
+`m` holds the sizes, in pixels: line_h (one line of text), bar_h (the reading-progress
+bar), gap (the space around things), comfortable_w, min_w.
+Returns { columns, rows, cover_w, cover_h, text_h, title_lines, author }.
+--]]
+function Books.coverGrid(width, height, m)
+    local floor, max, min = math.floor, math.max, math.min
+    local function layout(rows, text)
+        local text_h = (text.title_lines + (text.author and 1 or 0)) * m.line_h
+        local cover_h = floor(height / rows) - text_h - m.bar_h - 3 * m.gap
+        return {
+            rows = rows, cover_h = cover_h, cover_w = floor(cover_h / 1.5),
+            text_h = text_h, title_lines = text.title_lines, author = text.author,
+        }
+    end
+    local chosen, wanted
+    for _i, at_least in ipairs({ m.comfortable_w, m.min_w }) do
+        for _j, text in ipairs(Books.TILE_TEXT) do
+            for rows = 6, 2, -1 do
+                local g = layout(rows, text)
+                if g.cover_w >= at_least then
+                    chosen, wanted = g, at_least
+                    break
+                end
+            end
+            if chosen then break end
+        end
+        if chosen then break end
+    end
+    if not chosen then
+        chosen, wanted = layout(1, Books.TILE_TEXT[1]), 1
+        -- One row on a tall screen: don't let a single cover fill the screen.
+        chosen.cover_w = min(chosen.cover_w, floor(width / 2) - 2 * m.gap)
+    end
+    chosen.cover_w = max(1, chosen.cover_w)
+    local columns = max(1, min(8, floor(width / (chosen.cover_w + 2 * m.gap))))
+    -- Nearly room for one more in a row: covers a little narrower fill the width.
+    local tighter_w = floor(width / (columns + 1)) - 2 * m.gap
+    if columns < 8 and tighter_w >= wanted and tighter_w >= chosen.cover_w * 0.9 then
+        columns = columns + 1
+        chosen.cover_w = tighter_w
+    end
+    chosen.columns = columns
+    chosen.cover_h = max(1, min(chosen.cover_h, floor(chosen.cover_w * 1.5)))
+    return chosen
+end
+
 function Books.sizeText(bytes)
     bytes = tonumber(bytes) or 0
     if bytes >= 1024 * 1024 * 1024 then

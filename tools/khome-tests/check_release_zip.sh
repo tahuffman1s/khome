@@ -1,7 +1,9 @@
 #!/bin/sh
-# Check that a Kindle release zip has everything a khome install needs, in the places
-# the installer and updater expect. Run on the output of "./kodev release kindlehf".
+# Check that a release zip has everything a khome install needs, in the places the
+# installer, launcher and updater expect. Run on the output of "./kodev release
+# kindlehf" (or kindlepw2, kindle, pocketbook, pocketbookhf).
 #   sh tools/khome-tests/check_release_zip.sh khome-kindlehf-v1.2.0.zip
+#   sh tools/khome-tests/check_release_zip.sh khome-pocketbook-v1.2.0.zip
 ZIP="${1:?usage: check_release_zip.sh <release.zip>}"
 PASS=0
 FAIL=0
@@ -17,6 +19,53 @@ check() {
 content() { unzip -p "$ZIP" "$1" 2>/dev/null; }
 
 name="$(basename "$ZIP")"
+
+# --- a PocketBook package ------------------------------------------------------------
+check_pocketbook() {
+    K=applications/koreader
+    check "named khome-<build>-v<version>.zip" sh -c "echo '$name' | grep -Eq '^khome-(pocketbook|pocketbookhf)(-debug)?-v[0-9]+\.[0-9]+\.[0-9]+(-.*)?\.zip$'"
+    for f in applications/khome.app system/bin/koreader.app \
+        $K/reader.lua $K/luajit $K/fbink $K/unpack $K/git-rev $K/khome-version $K/ota/package.index \
+        $K/khome/boot-forwarder.sh $K/khome/release.cfg $K/data/ca-bundle.crt \
+        $K/plugins/khome.koplugin/main.lua $K/plugins/khome.koplugin/khome_platform.lua \
+        $K/plugins/khome.koplugin/khome_pocketbook.lua $K/plugins/khome.koplugin/khome_selfupdate.lua \
+        $K/plugins/khomeui.koplugin/main.lua $K/plugins/inkterm.koplugin/main.lua; do
+        check "has $f" has "$f"
+    done
+    check "only applications/ and system/ at the top level" sh -c "! grep -v -E '^(applications|system)/' '$LIST' | grep -q ."
+    check "khome's launcher is the only app in the PocketBook's list" sh -c "[ \"\$(grep -c -E '^applications/[^/]+\.app$' '$LIST')\" = 1 ]"
+    check "nothing inside the engine folder is named like an app" sh -c "! grep -q -E '^applications/koreader/.*\.app$' '$LIST'"
+    check "never ships a home screen: starting with the PocketBook is the owner's switch" sh -c "! grep -q -E '^system/bin/(bookshelf|taskmgr|explorer|scanner)\.app$' '$LIST'"
+    check "the only file for the PocketBook's system folder is the 'open with' forwarder" sh -c "[ \"\$(grep -E '^system/' '$LIST' | grep -v '/$' | tr '\n' ' ')\" = 'system/bin/koreader.app ' ]"
+    check "does not ship test tools or specs" sh -c "! grep -q -E '^applications/koreader/(tools|spec)/' '$LIST'"
+    check "no file names with spaces (the manifest and updater split on them)" sh -c "! grep -q ' ' '$LIST'"
+    version="$(content $K/khome-version | head -n 1)"
+    check "khome version file says v<major>.<minor>.<patch>... ($version)" sh -c "echo '$version' | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+'"
+    check "zip name carries that version" sh -c "echo '$name' | grep -qF -- '-$version.zip'"
+    repo="$(content $K/khome/release.cfg | sed -n 's/^RELEASE_REPO=//p')"
+    check "update channel is set ($repo)" sh -c "[ -n '$repo' ] && [ '$repo' != OWNER/khome ]"
+    check "the launcher is complete (ends with the line the forwarder looks for)" sh -c "[ \"\$(unzip -p '$ZIP' applications/khome.app | tail -n 1)\" = '# khome-launcher-end' ]"
+    check "the forwarder is khome's, and marked so" sh -c "unzip -p '$ZIP' $K/khome/boot-forwarder.sh | grep -q '^# khome-boot-forwarder'"
+    check "the 'open with' forwarder goes to khome's launcher" sh -c "unzip -p '$ZIP' system/bin/koreader.app | grep -q 'applications/khome.app'"
+    MAN="$(mktemp)"
+    content $K/ota/package.index >"$MAN"
+    for f in applications/khome.app $K/reader.lua $K/khome/boot-forwarder.sh; do
+        check "manifest lists $f" grep -qx -- "$f" "$MAN"
+    done
+    check "manifest leaves the PocketBook's system folder alone" sh -c "! grep -q '^system/' '$MAN'"
+    rm -f "$MAN"
+}
+case "$name" in
+    khome-pocketbook*)
+        check_pocketbook
+        echo
+        echo "passed: $PASS  failed: $FAIL"
+        [ "$FAIL" -eq 0 ]
+        exit $?
+        ;;
+esac
+
+# --- a Kindle package ----------------------------------------------------------------
 check "named khome-<build>-v<version>.zip" sh -c "echo '$name' | grep -Eq '^khome-(kindle|kindlehf|kindlepw2|kindle-legacy)(-debug)?-v[0-9]+\.[0-9]+\.[0-9]+(-.*)?\.zip$'"
 
 for f in koreader/reader.lua koreader/koreader.sh koreader/luajit koreader/fbink koreader/git-rev \

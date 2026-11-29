@@ -22,12 +22,43 @@ local function no() return false end
 local ext_path = "/mnt/ext1/system/config/extensions.cfg"
 local app_name = "koreader.app"
 
+-- khome: true when KOReader runs as khome (platform/pocketbook/khome/khome.app sets this),
+--        and when the PocketBook started that as its home screen ("--boot").
+local function isKhomeSession()
+    return os.getenv("KHOME") == "1"
+end
+local function isKhomeHomeScreen()
+    return isKhomeSession() and os.getenv("KHOME_BOOT") == "1"
+end
+-- khome: the PocketBook's own home screen tells the firmware once that it is up, and
+--        only then does the firmware start what the Home button and the "connect to a
+--        computer" window need (MSG_START_SERVICES in PocketBook's inkview.h). As the home
+--        screen that is our job. Once per run of the device: /tmp is empty after a restart.
+local function khomeStartServices()
+    local flag = (os.getenv("KHOME_VAR_TMP") or "/tmp") .. "/khome.services"
+    if util.pathExists(flag) then return end
+    local ok, err = pcall(function()
+        pcall(ffi.cdef, "long iv_ipc_cmd(long type, long param);")
+        inkview.iv_ipc_cmd(0x600, 0)
+    end)
+    if ok then
+        local f = io.open(flag, "w")
+        if f then f:close() end
+        logger.info("khome: told the firmware its home screen is up")
+    else
+        logger.warn("khome: could not tell the firmware its home screen is up:", err)
+    end
+end
+
 local PocketBook = Generic:extend{
     model = "PocketBook",
     ota_model = "pocketbook",
     ota_unpack_dir = "../..",
     isPocketBook = yes,
-    hasOTAUpdates = yes,
+    -- khome: updates are khome releases, fetched by khome's own updater (Settings > Updates);
+    --        upstream KOReader builds must never be offered or installed over it.
+    hasOTAUpdates = no,
+    isKhomeSession = isKhomeSession,
     hasWifiToggle = yes,
     isTouchDevice = yes,
     hasKeys = yes,
@@ -267,6 +298,32 @@ function PocketBook:init()
     self.powerd = require("device/pocketbook/powerd"):new{device = self}
     self:setAutoStandby(true)
     Generic.init(self)
+    -- khome: as the PocketBook's home screen, say so to the firmware.
+    if isKhomeHomeScreen() then
+        khomeStartServices()
+    end
+end
+
+-- khome: ask the launcher for something that happens once we have quit:
+--        "stock" (show the PocketBook's own home screen until the device restarts) or
+--        "update" (unpack the release khome downloaded; the launcher looks for it at
+--        every start, so there is nothing to leave behind for that).
+function PocketBook:khomeRequest(action)
+    if not isKhomeSession() then return false end
+    if action == "update" then return true end
+    if action ~= "stock" then return false end
+    -- Opened as an app, closing khome is all it takes.
+    if not isKhomeHomeScreen() then return true end
+    local f = io.open((os.getenv("KHOME_VAR_TMP") or "/tmp") .. "/khome.action", "w")
+    if not f then return false end
+    f:write(action, "\n")
+    f:close()
+    -- And for a firmware that doesn't start its home screen again by itself: the same
+    -- request, kept for the next start of the device.
+    f = io.open("khome.stock-once", "w")
+    if f then f:close() end
+    logger.info("khome: scheduling", action)
+    return true
 end
 
 function PocketBook:exit()
@@ -466,6 +523,10 @@ end
 
 function PocketBook:isStartupScriptUpToDate()
     local md5 = require("ffi/MD5")
+    -- khome: its launcher is khome.app.
+    if isKhomeSession() then
+        return md5.sumFile("/tmp/khome.app") == md5.sumFile("../khome.app")
+    end
     -- Compare the hash of the *active* script to the *potential* one.
     return md5.sumFile("/tmp/koreader.app") == md5.sumFile("../koreader.app")
 end

@@ -21,6 +21,7 @@ run() { # name, command...
 }
 
 run "supervisor, Recovery, installer" sh "$HERE/run_tests.sh"
+run "PocketBook launcher and boot forwarder" sh "$HERE/run_pocketbook_tests.sh"
 run "khome plugin (mocked)" sh "$HERE/run_plugin_tests.sh"
 run "terminal engine" luajit "$HERE/test_vt.lua" plugins/inkterm.koplugin
 run "terminal shell (pty)" luajit "$HERE/test_pty.lua" plugins/inkterm.koplugin

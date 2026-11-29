@@ -1,8 +1,8 @@
-# khome: test, build the Kindle packages, and publish releases.
+# khome: test, build the Kindle and PocketBook packages, and publish releases.
 #
-#   every push / pull request   run the khome test suites and build all three Kindle packages
+#   every push / pull request   run the khome test suites and build every package
 #   a tag like v1.2.3           the same, then publish a GitHub release with the zips and
-#                               sha256sums.txt (what khome's updater on the Kindle looks for)
+#                               sha256sums.txt (what khome's updater on the device looks for)
 #
 # This file is khome's own. Upstream KOReader's workflows are left as they are, apart
 # from a guard that keeps its release/OTA jobs from running in this fork.
@@ -58,7 +58,7 @@ jobs:
           echo "khome $(./tools/khome-version.sh), engine $(./tools/describe.sh | head -n 1)"
           if [[ "${GITHUB_REF_TYPE}" == tag ]]; then ./tools/khome-version.sh --check-tag "${GITHUB_REF_NAME}"; fi
       - name: Shell lint
-        run: shellcheck -s sh -e SC1090,SC1091,SC2250,SC2034,SC2209 platform/kindle/khome/bin/*.sh platform/kindle/khome/documents/*.sh
+        run: shellcheck -s sh -e SC1090,SC1091,SC2250,SC2034,SC2209 platform/kindle/khome/bin/*.sh platform/kindle/khome/documents/*.sh platform/pocketbook/khome/*.app
       - name: Build the emulator
         run: ./kodev build
       - name: khome suites and specs
@@ -68,13 +68,18 @@ jobs:
     name: Build ${{ matrix.target }}
     runs-on: ubuntu-latest
     container:
-      # KOReader's own image with the Kindle cross-toolchains.
-      image: koreader/kokindle:6.0.0-22.04
+      # KOReader's own images with the cross-toolchains (the ones upstream CI uses).
+      image: ${{ matrix.image }}
       options: --user root
     strategy:
       fail-fast: false
       matrix:
-        target: [kindlehf, kindlepw2, kindle]
+        include:
+          - { target: kindlehf, image: "koreader/kokindle:6.0.0-22.04" }
+          - { target: kindlepw2, image: "koreader/kokindle:6.0.0-22.04" }
+          - { target: kindle, image: "koreader/kokindle:6.0.0-22.04" }
+          - { target: pocketbook, image: "koreader/kopb:6.0.0-22.04" }
+          - { target: pocketbookhf, image: "koreader/kopb:6.0.0-22.04" }
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -120,7 +125,7 @@ jobs:
           cd dist
           ls -l
           # Every package must carry exactly this tag's version.
-          for target in kindlehf kindlepw2 kindle; do
+          for target in kindlehf kindlepw2 kindle pocketbook pocketbookhf; do
             test -f "khome-${target}-${GITHUB_REF_NAME}.zip"
           done
           sha256sum khome-*-"${GITHUB_REF_NAME}".zip > sha256sums.txt

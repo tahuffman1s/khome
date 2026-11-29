@@ -35,8 +35,10 @@ a `-- khome:` (Lua) or `# khome:` (sh/make) comment, and add a line to
   scrape or automate a site whose terms forbid it. The store shows DRM-free titles only.
 - **Security.** Credentials live in `/var/local/khome/` with mode 600, never in logs.
   HTTPS with certificate checks. Downloads are verified with sha256.
-- Nothing in this repo has run on a real Kindle yet. Anything that touches the device
-  is written defensively and listed in `docs/khome/DEVICE_TEST.md`.
+- khome has run on one real Kindle so far: the owner's Paperwhite, 11th generation
+  ("PW5"), since 2026-11-29. The checklist in `docs/khome/DEVICE_TEST.md` has not been
+  worked through on it, and no other model has been tried. Anything that touches the
+  device is written defensively and listed there.
 
 ## One interface for everyone
 

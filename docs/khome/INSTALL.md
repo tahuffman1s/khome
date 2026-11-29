@@ -7,8 +7,9 @@ jailbroken**. This guide does not cover jailbreaking.
 It takes about five minutes. Your books stay where they are, and Uninstall puts the
 Kindle back exactly as it was.
 
-> **Not released yet.** khome has not been tested on real Kindles. Until the first
-> release, treat everything here as a preview. Pictures will be added with it.
+> **Early days.** khome has run on one Kindle so far, a Paperwhite 11th generation.
+> Other models are untested: read `DEVICE_TEST.md` first, and "Good to know" below
+> for the ways back to the Kindle's own interface. Pictures will be added later.
 
 ## 1. Check your Kindle
 

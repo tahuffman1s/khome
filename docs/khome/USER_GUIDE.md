@@ -3,7 +3,8 @@
 khome is the whole interface of your Kindle: a home screen, your library, free books,
 apps and settings. This guide covers everything in it.
 
-> khome has not been released or tested on real Kindles yet. Screens may still change.
+> khome is new: it has run on one Kindle so far, a Paperwhite 11th generation. Screens
+> may still change.
 
 ## The basics
 

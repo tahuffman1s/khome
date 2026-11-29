@@ -5,6 +5,10 @@ copies a version's section into its release notes.
 
 ## 0.1.1 (2026-11-29)
 
+khome has now run on one real Kindle, a Paperwhite 11th generation; both changes below
+come from using it there. Other models are still untested, and the checklist in
+`docs/khome/DEVICE_TEST.md` has not been worked through: the caution under 0.1.0 holds.
+
 - The sleep screen no longer has a "Sleeping" box over it.
 - Fixed: when choosing a sleep-screen picture from Reader Backdrop, "Use this picture"
   stayed greyed out even though the picture was showing.

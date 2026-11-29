@@ -1,7 +1,8 @@
 # khome on-device checklist
 
-Nothing in khome has run on a real Kindle yet. This is everything that can only be
-proven on hardware, in the order to try it. Tick a line with the model, firmware and
+khome has run on one Kindle so far, a Paperwhite 11th generation ("PW5"), from
+2026-11-29, but this list has not been worked through on it: no line is ticked. This
+is everything that can only be proven on hardware, in the order to try it. Tick a line with the model, firmware and
 date; write down anything that differs.
 
 **Before starting**

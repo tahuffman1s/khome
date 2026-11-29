@@ -1,9 +1,12 @@
 # khome plan
 
 Milestones from `KHOME_PROMPT.md` §6, with acceptance criteria and where each stands.
-"Off-device" means proven by the test suites and the emulator. **Nothing has run on a
-real Kindle yet**; every device-only check is listed in `docs/khome/DEVICE_TEST.md` and
-a milestone is only *done* once its section there has been ticked on hardware.
+"Off-device" means proven by the test suites and the emulator. **khome has run on one
+real Kindle**: the owner's Paperwhite, 11th generation ("PW5"), since 2026-11-29 (it
+starts, and Home, the Library, the sleep screen and the Reader Backdrop gallery have
+been used on it). That is use, not a test pass: every device-only check is listed in
+`docs/khome/DEVICE_TEST.md`, none has been ticked yet, and a milestone is only *done*
+once its section there has been ticked on hardware. No other model has been tried.
 
 Status words: **done** (on a device), **built** (code and off-device tests complete),
 **partly** (some of it built), **not started**.
@@ -94,7 +97,7 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | Automatic time | Built (`khome_time.lua`): set from the internet whenever Wi-Fi connects, at most every six hours, with a toggle and "Set the time now" in Settings, Display. Untested for real: it needs root and the Kindle's `ntpdate`, so off-device only the command choice, the schedule and the failure path are covered. |
 | Mocked plugin tests ported to busted | Partly (KPM, versions, system). The starter's mocked suite still runs. |
 | CI | Runs on every push. The first run built all three Kindle packages; its test job needed the regular busybox instead of busybox-static. |
-| First release | 0.1.0 was tagged on 2026-11-29 at the owner's request, before any device pass. Its notes say so. A device pass of `DEVICE_TEST.md` is still owed. |
+| First release | 0.1.0 was tagged on 2026-11-29 at the owner's request, before any device pass. Its notes say so. 0.1.1 followed the same day, after the owner ran khome on a Paperwhite (11th generation): two fixes from using it there. A pass of `DEVICE_TEST.md` is still owed. |
 
 ## What "done" means (§7)
 

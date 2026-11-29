@@ -21,7 +21,10 @@ wait(1)
 shot("library_empty")
 -- "Visit the store" on the empty Home goes to the Store tab.
 H.tapTab(1)
-local buttons = H.find(H.shell[1], function(w) return rawget(w, "text") == "Visit the store" end)
+-- (a button, not the text inside it: both carry the words)
+local buttons = H.find(H.shell[1], function(w)
+    return rawget(w, "text") == "Visit the store" and rawget(w, "on_tap") ~= nil
+end)
 assert(#buttons == 1, "the empty Home should offer the store")
 tap(H.centre(buttons[1]))
 assert(H.shell.current == "store", "Visit the store should open the Store tab")

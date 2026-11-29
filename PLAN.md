@@ -94,7 +94,7 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | Automatic time | Built (`khome_time.lua`): set from the internet whenever Wi-Fi connects, at most every six hours, with a toggle and "Set the time now" in Settings, Display. Untested for real: it needs root and the Kindle's `ntpdate`, so off-device only the command choice, the schedule and the failure path are covered. |
 | Mocked plugin tests ported to busted | Partly (KPM, versions, system). The starter's mocked suite still runs. |
 | CI | Runs on every push. The first run built all three Kindle packages; its test job needed the regular busybox instead of busybox-static. |
-| First release | 0.1.0 was tagged on 2026-11-28 at the owner's request, before any device pass. Its notes say so. A device pass of `DEVICE_TEST.md` is still owed. |
+| First release | 0.1.0 was tagged on 2026-11-29 at the owner's request, before any device pass. Its notes say so. A device pass of `DEVICE_TEST.md` is still owed. |
 
 ## What "done" means (§7)
 

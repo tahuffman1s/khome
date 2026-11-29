@@ -3,7 +3,7 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## 0.1.0 (2026-11-28)
+## 0.1.0 (2026-11-29)
 
 First version. **Nothing in it has run on a real Kindle yet.** It has only been tested
 off the device and in an emulator. Try it on a Kindle you can afford to fiddle with,

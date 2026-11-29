@@ -3,7 +3,7 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## 0.1.1 (not released yet)
+## 0.1.1 (2026-11-29)
 
 - Fixed: when choosing a sleep-screen picture from Reader Backdrop, "Use this picture"
   stayed greyed out even though the picture was showing.

@@ -16,6 +16,9 @@ on the Kindle's drive, or deleting the `khome` folder, makes it start the normal
 - Hide a book from Home and the Library without deleting it, and bring it back later.
 - Big covers in the Library, each with its whole title under it and a bar showing how
   far you have read.
+- A menu of khome's own inside a book: Home, Contents, Bookmarks, Search, Text (size,
+  font, line spacing, margins) and Bookmark this page, with KOReader's menus one tap
+  away under More. The bottom of the page says "Page 26 of 253 · 10%".
 - A welcome the first time: language, Wi-Fi, time zone, text size and a short tour.
 - Store with free libraries of books, in English, Polish, Spanish and French. Nothing is sold.
 - Books bought from the Kindle Store can't be opened in khome; khome says how many

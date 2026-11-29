@@ -61,7 +61,7 @@ DIALOGS (each is its own small window with big buttons)
     Kit.confirm{ text =, ok_text =, cancel_text =, on_ok =, on_cancel = }
     Kit.choice{ title =, items = { { text, value }, ... }, value =, on_choose = function(value) end }
     Kit.sheet{ title =, items = { { text =, icon =, on_tap =, enabled = }, ... } }
-    Kit.input{ title =, hint =, text =, password = true, on_done = function(text) end }
+    Kit.input{ title =, hint =, text =, password = true, number = true, on_done = function(text) end }
     local busy = Kit.busy(text) ... busy:close()
     Kit.Panel:new{ title =, position = "center" | "top" | "bottom",
                    build = function(panel, width, max_height) return widget end,
@@ -1573,6 +1573,7 @@ function Kit.input(spec)
         input = spec.text or "",
         input_hint = spec.hint,
         text_type = spec.password and "password" or nil,
+        input_type = spec.number and "number" or nil,
         buttons = { {
             {
                 text = _("Cancel"), id = "close", height = ts,

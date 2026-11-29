@@ -125,6 +125,14 @@ Wi-Fi transfer:
 - [ ] Download a book from a library: it is saved in `documents`, and it is in the
       Library straight away (not only under Continue reading).
 - [ ] The very first start shows khome's welcome, not KOReader's "Quickstart guide".
+- [ ] In a book: a tap at the top, a tap at the bottom and a swipe down from the top
+      each open khome's reading menu (not KOReader's). Contents opens at the chapter
+      being read and goes to the one tapped; Bookmark this page and Bookmarks work;
+      Text changes size, font, line spacing and margins, and the book follows;
+      More opens KOReader's menus; Home leaves the book.
+- [ ] The bottom of the page shows a thin line and "Page N of M · P%", fully visible
+      (not cut off by the edge of the screen), and it updates as pages turn.
+- [ ] The fonts listed under Text include the Kindle's own, and each one chosen shows.
 - [ ] Hide a book: gone from Home and the Library, listed under Sort and filter →
       Hidden books, and back after "Show this book again". Still hidden after a restart.
 - [ ] Settings → Reading → Dictionaries: a dictionary downloads, and holding a word

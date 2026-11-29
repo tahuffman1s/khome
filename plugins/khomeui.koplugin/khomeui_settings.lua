@@ -253,7 +253,7 @@ function Settings.readingPage(shell)
                     chevron = true,
                     on_tap = function() Kit.push(Settings.dictionariesPage(shell)) end,
                 },
-                Kit.textRow(_("While reading, tap the top of the page for everything else: fonts, margins, line spacing, bookmarks, search and the dictionary.")),
+                Kit.textRow(_("While reading, tap the top of the page for the book's menu: contents, bookmarks, search, and the font, line spacing and margins.")),
             }
         end,
     }

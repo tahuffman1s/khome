@@ -12,7 +12,7 @@ their state are in `PLAN.md`; every edit to upstream KOReader files is listed in
 |---|---|
 | `platform/kindle/khome/` | Device side, POSIX sh: upstart job, supervisor (`bin/khome.sh`), Recovery, installer (`khomectl.sh`), updater (`khomeupdate.sh`), scriptlets, KUAL menu |
 | `plugins/khome.koplugin/` | System features: device info, Wi-Fi, KPM apps, power, updates, file transfer |
-| `plugins/khomeui.koplugin/` | The interface: home, library, bottom bar, quick settings, Settings, first run. Also the shared UI kit (`khomekit.lua`) |
+| `plugins/khomeui.koplugin/` | The interface: home, library, bottom bar, quick settings, Settings, first run, and the menu inside a book (`khomeui_reader.lua`). Also the shared UI kit (`khomekit.lua`) |
 | `plugins/khomestore.koplugin/` | Store data: free catalogs (the only thing the Store tab shows today), plus a provider interface, DRM-free gate and mock provider kept for a future shop |
 | `plugins/inkterm.koplugin/` | Terminal: `vt.lua` (engine), `pty.lua` (shell), UI |
 | `resources/khome/` | Logo, icons |
@@ -84,7 +84,7 @@ toolbox run -c khome-dev sh -c 'cd <repo> && <command>'
 | `python3 tools/khome-tests/vt_compare.py plugins/inkterm.koplugin` | Terminal engine vs `pyte` |
 | `luajit tools/khome-tests/test_vt.lua plugins/inkterm.koplugin` (also `test_pty.lua`) | Terminal engine and PTY |
 | `sh tools/khome-tests/emu.sh [-o outdir] script.lua` | Drive the emulator headless: taps and screenshots (script helpers are documented in `tools/khome-tests/emu/2-khome-emu-driver.lua`) |
-| `sh tools/khome-tests/emu.sh -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_tour.lua <dir>` | Walk the whole interface with assertions (also `khomeui_sections.lua`, and `khomeui_firstrun.lua` with `-e KHOME_FIRST_RUN=1`) |
+| `sh tools/khome-tests/emu.sh -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_tour.lua <dir>` | Walk the whole interface with assertions (also `khomeui_sections.lua`, `khomeui_reading.lua` for the reading menu, `khomeui_hide.lua`, and `khomeui_firstrun.lua` with `-e KHOME_FIRST_RUN=1`) |
 | `./kodev release kindlehf` (also `kindlepw2`, `kindle`) | Kindle release zip. Needs the cross toolchain, which the owner does not want used locally: CI builds these. Check a zip with `tools/khome-tests/check_release_zip.sh` |
 
 Every change comes with tests: a busted spec for Lua logic, a `tools/khome-tests` case

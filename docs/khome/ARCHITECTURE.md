@@ -175,12 +175,32 @@ every start: there is no time zone database to use, so no daylight-saving rules.
 | Plugin | Role |
 |---|---|
 | `khome.koplugin` | System features and their logic: device info, Wi-Fi, KPM, power, versions and updates, Wi-Fi transfer |
-| `khomeui.koplugin` | The interface: UI kit, shell (status bar, bottom bar), Home, Library, Settings, first run |
+| `khomeui.koplugin` | The interface: UI kit, shell (status bar, bottom bar), Home, Library, Settings, first run, the reading menu |
 | `khomestore.koplugin` | Store data layer: providers behind a facade that only ever returns provably DRM-free titles |
 | `inkterm.koplugin` | Terminal: VT engine, PTY, screen and keys |
 
 Plugins talk through KOReader events (`KhomeLibraryChanged`, `KhomeShowTab`,
 `KhomeHome`, `khomeWifiTransfer`, `InkTermOpen`) and through `ui.<plugin name>`.
+
+### Inside a book
+
+The book itself is KOReader's reader, untouched. `khomeui_reader.lua` changes what is
+around it, without editing a KOReader file:
+
+- **The menu.** KOReader's touch zones and Menu key call `onTapShowMenu`,
+  `onSwipeShowMenu`, `onPressMenu` and `onKeyPressShowMenu` on the reader's menu
+  module, and `onTapShowConfigMenu` and `onSwipeShowConfigMenu` on its settings
+  module. When a book opens, `Reader.attach(ui)` replaces those six on that one
+  reader with a function that shows khome's reading menu. KOReader's `onShowMenu` and
+  the `ShowConfigMenu` event are left alone: "More" uses them.
+- **Pages** (Contents, Bookmarks, Text) are ordinary `Kit.Page`s. With no shell on
+  screen the kit gives them a full-screen window of their own.
+- **The line at the bottom** is KOReader's status bar. Its settings are changed once
+  (`khome_reader_footer` records that) to a thin progress line with one item, and that
+  item is khome's own text, added with `addAdditionalFooterContent`.
+
+If an upstream merge renames one of those functions, the menu falls back to KOReader's
+own (nothing breaks); `khomeui_reading.lua` and `khomeui_reader_spec.lua` fail and say so.
 
 ## Store
 

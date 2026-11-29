@@ -49,9 +49,24 @@ from somewhere else on the Kindle.
 ## Reading
 
 - Tap the right side of the page to go forward, the left side to go back. Swiping works too.
-- Tap the **top** of the page for the book's menu: text size and font, margins, line
-  spacing, bookmarks, search, the dictionary and more.
-- The menu has **Home**, which closes the book and takes you back.
+- The bottom of each page shows where you are: a line that fills as you read, and
+  "Page 26 of 253 · 10%".
+- Hold a word to look it up, or hold and drag to highlight some words.
+- Tap the **top** (or the bottom) of the page for the book's menu:
+  - **Home** closes the book and takes you back.
+  - **Contents** lists the chapters, with the one you are in marked. Tap a chapter to
+    go to it, or **Go to page** for a page number.
+  - **Bookmarks** lists your bookmarks and highlights. Tap one to go there; hold one
+    to remove it.
+  - **Search** finds words in the book.
+  - **Text** changes the text size, font, line spacing and margins. What you choose
+    is used for this book and for books you open for the first time.
+  - **Bookmark this page** marks the page you are on.
+  - **More** opens KOReader's own menus, for everything else.
+  - The top of the menu shows the time, light, Wi-Fi and battery; tap it for Quick
+    settings.
+- In a PDF or another book with fixed pages, **Page view** takes the place of
+  **Text**.
 
 ## Store
 

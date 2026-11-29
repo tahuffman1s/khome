@@ -7,6 +7,7 @@ khomeui: khome's interface, shown instead of KOReader's file browser.
   khomeui_books.lua     the books on the device (finding, sorting, grouping)
   khomeui_home.lua      Home tab
   khomeui_library.lua   Library tab
+  khomeui_reader.lua    inside a book: the reading menu, Contents, Bookmarks, Text
   khomeui_store.lua, khomeui_apps.lua, khomeui_settings.lua   the other three tabs
 
 How it fits into KOReader: whenever the file browser starts, the shell is shown on
@@ -35,6 +36,7 @@ local Kit = require("khomekit")
 local Books = require("khomeui_books")
 local Shell = require("khomeui_shell")
 local FirstRun = require("khomeui_firstrun")
+local Reader = require("khomeui_reader")
 -- Each of these registers its tab with the shell.
 require("khomeui_home")
 require("khomeui_library")
@@ -63,6 +65,11 @@ function KhomeUI:init()
     if KhomeUI.isEnabled() and not G_reader_settings:has("download_dir") then
         local dir = Books.libraryDir()
         if dir then G_reader_settings:saveSetting("download_dir", dir) end
+    end
+    if KhomeUI.isEnabled() then
+        -- Inside a book: khome's reading menu and its line at the bottom of the page.
+        Reader.setUpFooter()
+        if not self:inFileBrowser() then Reader.attach(self.ui) end
     end
     self.shell = Shell
     self.kit = Kit

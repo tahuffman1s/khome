@@ -3,9 +3,12 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## 0.1.0 (not released yet)
+## 0.1.0 (2026-11-28)
 
-First version. Nothing in it has run on a real Kindle yet.
+First version. **Nothing in it has run on a real Kindle yet.** It has only been tested
+off the device and in an emulator. Try it on a Kindle you can afford to fiddle with,
+read `docs/khome/DEVICE_TEST.md` first, and know the way out: a file named `KHOME_OFF`
+on the Kindle's drive, or deleting the `khome` folder, makes it start the normal way.
 
 - A home screen (continue reading, recent, new, collections, reading time), a library
   (covers or list, sort, filter, groups, search), and a bar at the bottom for Home,

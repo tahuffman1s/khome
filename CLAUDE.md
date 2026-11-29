@@ -93,7 +93,7 @@ screenshots: a UI change is not done until its screenshot has been read.
 
 ## Working agreements
 
-- Work happens on the `khome` branch; `master` tracks upstream KOReader.
+- Work happens on the `khome` branch and is merged into `master`. Upstream KOReader is merged in from `https://github.com/koreader/koreader` (neither branch mirrors it any more).
 - Small commits with clear messages. User-visible changes go in `CHANGELOG.md`.
 - Ask before running third-party binaries downloaded from the internet, and before
   anything destructive on a real device.

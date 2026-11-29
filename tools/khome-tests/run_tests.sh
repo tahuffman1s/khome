@@ -10,6 +10,21 @@ FAIL=0
 
 command -v busybox >/dev/null 2>&1 || { echo "busybox is needed (the Kindle's shell)."; exit 1; }
 
+# The suite replaces system tools (pidof, df, id, reboot...) with stand-ins on PATH.
+# Some busybox builds (Debian/Ubuntu's busybox-static) run their own built-in tools
+# before looking at PATH, which would quietly bypass the stand-ins: refuse to run there.
+probe="$(mktemp -d)"
+printf '#!/bin/sh\necho stand-in\n' >"$probe/pidof"
+chmod +x "$probe/pidof"
+if [ "$(PATH="$probe:$PATH" busybox sh -c 'pidof x' 2>/dev/null)" != stand-in ]; then
+    rm -rf "$probe"
+    echo "This busybox runs its built-in tools before PATH (a 'standalone shell' build),"
+    echo "so the tests can't replace system tools. Install the regular busybox package"
+    echo "(on Debian/Ubuntu: 'busybox', not 'busybox-static')."
+    exit 1
+fi
+rm -rf "$probe"
+
 check() { # description, command...
     desc="$1"; shift
     if "$@"; then PASS=$((PASS + 1)); echo "  ok   $desc"; else FAIL=$((FAIL + 1)); echo "  FAIL $desc"; fi

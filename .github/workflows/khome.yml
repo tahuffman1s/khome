@@ -49,7 +49,9 @@ jobs:
       - name: Tools for the khome suites
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends busybox-static zip unzip python3-pip shellcheck
+          # The regular busybox, not busybox-static: the static build runs its own
+          # built-in tools before PATH, which would bypass the test stand-ins.
+          apt-get install -y --no-install-recommends busybox zip unzip python3-pip shellcheck
           pip3 install pyte
       - name: Version
         run: |

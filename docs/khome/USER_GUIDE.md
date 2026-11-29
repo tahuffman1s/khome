@@ -87,15 +87,21 @@ Library's count line and under Settings → Storage), and Settings → Storage �
 
 ## Apps
 
+Three buttons across the top open the tools that come with khome:
+
 - **Terminal**: a command line. It has its own row of keys (Esc, Tab, Ctrl, Alt,
   arrows) above the keyboard, and a Menu for everything else. Swipe to look back.
 - **Jobman**: a separate tool by KindleTweaks for looking after a jailbroken Kindle
   (remote access, battery health and more). khome closes while Jobman is open and
-  returns when you leave it. It appears here whether or not it is installed, and tells
-  you if it isn't.
+  returns when you leave it. If Jobman isn't installed, the button says so.
 - **Add-ons**: turn extra features on or off. Changes apply when khome restarts.
-- **More apps**: apps from the Kindle's app manager (KPM), if your jailbreak has it.
-  Tap an app to install, update, open or remove it.
+
+Below them is every app the Kindle's app manager (KPM) offers, if your jailbreak has
+it, each marked Not installed, Installed, Update ready or Part of khome.
+
+- **Look for new apps** fetches the latest list. It needs Wi-Fi.
+- **Update all** installs every waiting update.
+- Tap an app to install, update, open or remove it.
 
 ## Settings
 

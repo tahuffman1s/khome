@@ -12,7 +12,14 @@ local shell = require("khomeui_shell")
 
 assert(KPM.isInstalled(), "the stand-in kpm should be found")
 local list = assert(KPM.list())
-assert(#list == 4, "expected four packages, found " .. #list)
+assert(#list == 6, "expected six packages, found " .. #list)
+-- Every one of them is in the tab's list, none left out.
+local shown = {}
+for _, row in ipairs(Apps.rows(shell)) do
+    local title = row.spec and row.spec.title
+    if type(title) == "string" then shown[title] = true end
+end
+for _, pkg in ipairs(list) do assert(shown[pkg.name], pkg.name .. " is missing from the Apps tab") end
 
 shell:showTab("apps")
 wait(0.5)
@@ -23,9 +30,11 @@ for _, pkg in ipairs(list) do by_id[pkg.id] = pkg end
 assert(Apps.packageState(by_id.kterm) == "Update ready")
 assert(Apps.packageState(by_id.koreader) == "Part of khome")
 assert(Apps.packageState(by_id.jobman) == "Not installed")
+assert(Apps.packageState(by_id.kompanion) == "Not installed")
+assert(Apps.packageState(by_id.kpm) == "Installed")
 assert(Apps.packageState(by_id.mytool) == "Installed")
 
-for _, id in ipairs({ "kterm", "jobman", "koreader" }) do
+for _, id in ipairs({ "kterm", "jobman", "koreader", "kpm" }) do
     Kit.push(Apps.packagePage(shell, by_id[id]))
     wait(0.5)
     shot("apps_kpm_" .. id)

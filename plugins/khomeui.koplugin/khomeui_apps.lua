@@ -6,8 +6,11 @@ The logic lives in the khome plugin (khome_kpm, khome_common); this file is the 
 Everything is visible to everyone; nothing here is needed for reading.
 --]]
 
+local CenterContainer = require("ui/widget/container/centercontainer")
 local Event = require("ui/event")
+local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
+local VerticalGroup = require("ui/widget/verticalgroup")
 local T = require("ffi/util").template
 local _ = require("gettext")
 
@@ -115,20 +118,34 @@ function Apps.packagePage(shell, pkg)
                         on_tap = function() plugin:openApp(pkg) end,
                     })
                 end
-                table.insert(rows, Kit.row{
-                    title = _("Remove"), subtitle = _("Takes the app off this Kindle."), chevron = true,
-                    on_tap = function() Kit.pop() plugin:uninstallPackage(pkg) end,
-                })
+                if pkg.id == "kpm" then
+                    table.insert(rows, Kit.textRow(_("This is the app manager itself. It can't be removed from here, because this list depends on it.")))
+                else
+                    table.insert(rows, Kit.row{
+                        title = _("Remove"), subtitle = _("Takes the app off this Kindle."), chevron = true,
+                        on_tap = function() Kit.pop() plugin:uninstallPackage(pkg) end,
+                    })
+                end
             end
             return rows
         end,
     }
 end
 
+--- How many apps have a newer version waiting.
+function Apps.updatesWaiting(list)
+    local n = 0
+    for _i, pkg in ipairs(list or {}) do
+        if pkg.upgradable and not pkg.protected then n = n + 1 end
+    end
+    return n
+end
+
+--- One row per app the Kindle's app manager knows about: nothing else, so as many as
+-- possible fit on a screen. When there is nothing to list, one sentence says why.
 function Apps.kpmRows(shell, rows)
     local KPM = mod("khome_kpm")
     local plugin = khomePlugin(shell)
-    table.insert(rows, Kit.sectionHeader(_("More apps")))
     if not (KPM and plugin) then
         table.insert(rows, Kit.textRow(_("More apps are available on a Kindle running khome.")))
         return
@@ -138,27 +155,9 @@ function Apps.kpmRows(shell, rows)
         return
     end
     local list, err = KPM.list()
-    table.insert(rows, Kit.row{
-        title = _("Look for new apps and updates"),
-        subtitle = _("Fetches the latest list of apps. Needs Wi-Fi."),
-        chevron = true,
-        on_tap = function() plugin:runKpm(_("Looking for apps"), "update") end,
-    })
     if not list then
         table.insert(rows, Kit.textRow(err))
         return
-    end
-    local updates = 0
-    for _i, pkg in ipairs(list) do
-        if pkg.upgradable and not pkg.protected then updates = updates + 1 end
-    end
-    if updates > 0 then
-        table.insert(rows, Kit.row{
-            title = T(_("Update all apps (%1)"), updates),
-            subtitle = _("Installs the newest version of every app that has one."),
-            chevron = true,
-            on_tap = function() plugin:updateAllApps() end,
-        })
     end
     for _i, pkg in ipairs(list) do
         table.insert(rows, Kit.row{
@@ -170,7 +169,7 @@ function Apps.kpmRows(shell, rows)
         })
     end
     if #list == 0 then
-        table.insert(rows, Kit.textRow(_("The list of apps is empty. Tap \"Look for new apps and updates\".")))
+        table.insert(rows, Kit.textRow(_("The list of apps is empty. Tap \"Look for new apps\" above. It needs Wi-Fi.")))
     end
 end
 
@@ -255,34 +254,51 @@ end
 
 -- ----------------------------------------------------------------------------
 
+--- The app list's rows (also used on its own in tests).
 function Apps.rows(shell)
-    local rows = {
-        Kit.sectionHeader(_("Tools")),
-        Kit.row{
-            title = _("Terminal"),
-            subtitle = _("A command line, for people who want one."),
-            chevron = true,
-            on_tap = function() Apps.openTerminal(shell) end,
-        },
-        Kit.row{
-            title = _("Jobman"),
-            subtitle = _("Looks after a jailbroken Kindle: updates, battery, remote access. By KindleTweaks."),
-            chevron = true,
-            on_tap = function() Apps.openJobman(shell) end,
-        },
-        Kit.row{
-            title = _("Add-ons"),
-            subtitle = _("Turn extra features on or off."),
-            chevron = true,
-            on_tap = function() Kit.push(Apps.addonsPage()) end,
-        },
-    }
+    local rows = {}
     Apps.kpmRows(shell, rows)
     return rows
 end
 
+--[[
+The tab: the three built-in tools as one row of buttons, the two things to do with the
+app list as another, then every app the Kindle's app manager knows about, with the rest
+of the screen to itself.
+--]]
 function Apps.build(shell, width, height)
-    return Kit.List:new{ width = width, height = height, rows = Apps.rows(shell) }
+    local pad = Kit.pad()
+    local KPM = mod("khome_kpm")
+    local plugin = khomePlugin(shell)
+    local group = VerticalGroup:new{ align = "left" }
+    local used = 0
+    local function add(widget)
+        local h = widget:getSize().h + pad
+        table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = width, h = h }, widget })
+        used = used + h
+    end
+    used = used + pad
+    table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = width, h = pad }, Kit.text(" ", "small") })
+    add(Kit.buttonRow{
+        width = width - 2 * pad,
+        { text = _("Terminal"), on_tap = function() Apps.openTerminal(shell) end },
+        { text = _("Jobman"), on_tap = function() Apps.openJobman(shell) end },
+        { text = _("Add-ons"), on_tap = function() Kit.push(Apps.addonsPage()) end },
+    })
+    if KPM and plugin and KPM.isInstalled() then
+        local waiting = Apps.updatesWaiting((KPM.list()))
+        add(Kit.buttonRow{
+            width = width - 2 * pad,
+            { text = _("Look for new apps"), on_tap = function() plugin:runKpm(_("Looking for apps"), "update") end },
+            {
+                text = waiting > 0 and T(_("Update all (%1)"), waiting) or _("All up to date"),
+                enabled = waiting > 0, primary = waiting > 0,
+                on_tap = function() plugin:updateAllApps() end,
+            },
+        })
+    end
+    table.insert(group, Kit.List:new{ width = width, height = height - used, rows = Apps.rows(shell) })
+    return group
 end
 
 Shell:registerTab{

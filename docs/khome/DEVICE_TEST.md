@@ -130,6 +130,12 @@ Wi-Fi transfer:
       minute the status bar shows the right time. Settings → Display → **Set the time
       now** also works, and says so plainly when Wi-Fi is off.
 - [ ] The logo on the welcome and About screens is crisp, not blurred or clipped.
+- [ ] Settings → Sleep screen → Pictures from Reader Backdrop: the key is accepted
+      (typed, and from a `readerbackdrop.key` file, which is then gone from the drive);
+      the gallery lists pictures; note how long a screen of six takes to appear.
+- [ ] Use a picture, put the Kindle to sleep: that picture shows. Add a second: they
+      alternate. `ssh$ ls -l /var/local/khome/readerbackdrop.key` shows `-rw-------`.
+- [ ] Send a PNG with Send books over Wi-Fi: it appears under My pictures, not in the Library.
 
 ## I. Uninstall
 

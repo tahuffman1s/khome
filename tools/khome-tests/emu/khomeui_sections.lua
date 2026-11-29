@@ -3,6 +3,10 @@ Visits the Store, Apps and Settings tabs and every Settings page, with a screens
 each. Fails if any of them can't be built.
 
     tools/khome-tests/emu.sh -o /tmp/khomeui-shots tools/khome-tests/emu/khomeui_sections.lua <library folder>
+
+    Add -e KHOME_SLEEP_DIR=<a folder with a PNG or JPEG in it> to also visit the
+    sleep-screen picture pages, and -e KHOME_EXPECT_KINDLE_STORE=<n> to check the count
+    of Kindle Store books.
 --]]
 wait(2)
 local Kit = require("khomekit")
@@ -48,6 +52,31 @@ if expect then
     wait(0.5)
     shot("settings_storage_kindle_store")
     Kit.pop()
+end
+
+-- Sleep-screen pictures (no network here: the gallery itself is checked by hand with a key).
+local sleep_dir = os.getenv("KHOME_SLEEP_DIR")
+if sleep_dir then
+    local Sleep = require("khomeui_sleeppics")
+    local Pics = require("khome_sleeppics")
+    assert(Pics.dir() == sleep_dir)
+    assert(#Pics.list() >= 1, "put at least one picture in KHOME_SLEEP_DIR")
+    Pics.use()
+    Kit.push(Settings.sleepPage(shell))
+    wait(0.5)
+    shot("settings_sleep_with_pictures")
+    Kit.push(Sleep.myPicturesPage())
+    wait(1)
+    shot("sleep_my_pictures")
+    Kit.pop()
+    Kit.push(Sleep.keyPage())
+    wait(0.5)
+    shot("sleep_readerbackdrop_key")
+    Kit.pop()
+    Kit.pop()
+    local columns, rows = Sleep.gridFor(1236, 1300)
+    assert(columns == 3 and rows >= 2, "a Paperwhite shows three pictures across")
+    G_reader_settings:saveSetting("screensaver_type", "disable")
 end
 
 local Apps = require("khomeui_apps")

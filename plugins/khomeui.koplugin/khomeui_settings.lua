@@ -265,26 +265,60 @@ end
 function Settings.sleepPage()
     return Kit.Page:new{
         title = _("Sleep screen"),
-        rows = function()
-            return {
+        rows = function(page)
+            local Sleep = require("khomeui_sleeppics")
+            local Pics = mod("khome_sleeppics")
+            local count = Pics and #Pics.list() or 0
+            local items = {
+                { _("The cover of your book"), "cover" },
+                { _("Your reading progress"), "bookstatus" },
+                { _("The page you were on"), "disable" },
+            }
+            -- Your own pictures can only be chosen once there is at least one.
+            if count > 0 then table.insert(items, 1, { _("Your pictures, a different one each time"), "pictures" }) end
+            local rows = {
                 Kit.choiceRow{
                     title = _("While the Kindle sleeps, show"),
                     subtitle = _("What stays on the screen when the Kindle is asleep."),
-                    items = {
-                        { _("The cover of your book"), "cover" },
-                        { _("Your reading progress"), "bookstatus" },
-                        { _("The page you were on"), "disable" },
-                    },
-                    value_func = function() return G_reader_settings:readSetting("screensaver_type") or "disable" end,
-                    on_choose = function(v) G_reader_settings:saveSetting("screensaver_type", v) end,
+                    items = items,
+                    value_func = function()
+                        if Pics and Pics.inUse() and count > 0 then return "pictures" end
+                        local kind = G_reader_settings:readSetting("screensaver_type") or "disable"
+                        if kind == "random_image" then return "cover" end
+                        return kind
+                    end,
+                    on_choose = function(v)
+                        if v == "pictures" then
+                            Pics.use()
+                        else
+                            G_reader_settings:saveSetting("screensaver_type", v)
+                        end
+                        page:update()
+                    end,
                 },
                 Kit.toggleRow{
-                    title = _("Fill the screen with the cover"),
-                    subtitle = _("Stretches the cover to the edges instead of leaving a border."),
+                    title = _("Fill the screen with the picture"),
+                    subtitle = _("Stretches a cover or picture to the edges instead of leaving a border."),
                     checked_func = function() return G_reader_settings:isTrue("screensaver_stretch_images") end,
                     on_change = function(on) G_reader_settings:saveSetting("screensaver_stretch_images", on) end,
                 },
+                Kit.sectionHeader(_("Sleep-screen pictures")),
+                Kit.row{
+                    title = _("My pictures"),
+                    subtitle = _("The pictures on this Kindle. Tap one to remove it."),
+                    value = Pics and Pics.countText(count) or nil,
+                    chevron = true,
+                    on_tap = function() Kit.push(Sleep.myPicturesPage()) end,
+                },
+                Kit.row{
+                    title = _("Pictures from Reader Backdrop"),
+                    subtitle = _("A free gallery of sleep-screen pictures. Needs Wi-Fi and your own free key."),
+                    chevron = true,
+                    on_tap = function() Sleep.openReaderBackdrop() end,
+                },
+                Kit.textRow(_("You can also send your own pictures with Send books over Wi-Fi, or copy them into the screensavers folder from a computer.")),
             }
+            return rows
         end,
     }
 end

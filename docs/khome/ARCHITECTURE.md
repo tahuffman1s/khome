@@ -135,6 +135,32 @@ built-in list) and user patches are skipped. Nothing is written to settings.
   supervisor runs the updater with progress on screen, then re-executes itself from the
   new version's scripts.
 
+## Sleep-screen pictures and Reader Backdrop
+
+`khome_sleeppics.lua` owns one folder (`/mnt/us/screensavers` on a Kindle) and points
+KOReader's sleep screen at it (`screensaver_type = "random_image"`). Pictures get there
+three ways: from Reader Backdrop, through the Wi-Fi transfer page (a picture is checked
+by its first bytes and filed there instead of with the books), or copied over USB.
+
+`khome_readerbackdrop.lua` uses the feed the site offers for KOReader plugins
+(`/api/koreader/images?page=N`, `Authorization: Bearer <key>`), which answers
+`{ images = [{ title, url }], has_next, next_page }`. *Verified live, 2026-11-28:*
+
+- The feed only answers KOReader's own client string; anything else, even that string
+  with a word added, gets 403 "Unrecognised KOReader client string". khome therefore
+  makes the request with KOReader's own network code (`ssl.https`), which sends that
+  string by itself, with the certificate checked against KOReader's bundled authorities
+  and the host name checked. It does not pretend to be anything it isn't.
+- The site's terms forbid scraping and bulk downloading and say keys are personal. One
+  feed page is fetched when the user asks, pages are remembered for the session,
+  requests are at least two seconds apart, and only the pictures on the screen being
+  looked at are downloaded, one at a time, from a short list of hosts.
+- There are no thumbnails in the feed: a preview is the full picture (around 1 MB).
+  Up to 24 are cached, and choosing a picture already looked at copies it from there.
+- The key lives in `/var/local/khome/readerbackdrop.key` (mode 600), is never logged,
+  and can be typed or read from a `readerbackdrop.key` file copied over USB (which is
+  then deleted).
+
 ## The clock
 
 Without the Kindle's interface nothing keeps the time right. `khome_time.lua` runs the

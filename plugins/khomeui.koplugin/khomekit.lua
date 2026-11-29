@@ -29,6 +29,7 @@ PAGES (a full screen with a big Back button; the shell keeps them on a stack)
     Kit.push(page)      -- show it
     page:update()       -- build it again after something changed (keeps the list page)
     Kit.pop()           -- go back (so do the Back button, the Back key and a swipe from the left edge)
+    Kit.topPage()       -- the page on screen now, or nil
 
 LISTS (pages of rows; swipe or the Previous/Next buttons turn the page)
     Kit.List:new{ width =, height =, rows = { ... }, page = 1, on_page_change = function(n) end }
@@ -1297,6 +1298,13 @@ end
 function Kit.pop()
     local host = Kit._standalone_host or Kit.host
     if host then return host:popPage() end
+end
+
+--- The page on screen now (the last one pushed), or nil when only a tab is showing.
+function Kit.topPage()
+    local host = Kit._standalone_host or Kit.host
+    local pages = host and host.pages
+    return pages and pages[#pages] or nil
 end
 
 -- ----------------------------------------------------------------------------

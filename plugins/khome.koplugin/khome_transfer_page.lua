@@ -25,7 +25,7 @@ function Page.htmlStrings()
         code_button = _("Continue"),
         hint = _("Choose the books you want to send. Keep the Kindle on its Wi-Fi screen until they have all arrived."),
         choose = _("Choose books"),
-        drop = _("On a computer you can also drag books onto this page."),
+        drop = _("On a computer you can also drag books onto this page. Pictures (PNG or JPEG) you send become sleep-screen pictures."),
         noscript = _("This page needs JavaScript. Turn it on in your browser, then reload the page."),
     }
 end

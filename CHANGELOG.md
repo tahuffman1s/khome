@@ -18,6 +18,9 @@ First version. Nothing in it has run on a real Kindle yet.
 - "Starting..." shows while khome loads.
 - The clock sets itself from the internet whenever Wi-Fi connects.
 - A logo.
+- Sleep-screen pictures: browse the Reader Backdrop gallery and add pictures with a
+  tap (needs your own free key), send your own pictures over Wi-Fi, and manage them
+  under Settings, Sleep screen.
 - Settings in plain language, with a one-line explanation for every setting.
 - Apps: terminal, Jobman, add-ons, and apps from the Kindle's app manager.
 - Back up and restore your settings; block Amazon's own software updates.

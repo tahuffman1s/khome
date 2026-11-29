@@ -98,9 +98,11 @@ end
 --[[
 Run a shell command in the background and call on_done(exit_code, output) when it
 finishes, without showing anything. KOReader stays usable meanwhile.
+`interval` is how often to look whether it has finished (seconds, default 1).
 --]]
 local job_counter = 0
-function C.runQuiet(cmd, on_done)
+function C.runQuiet(cmd, on_done, interval)
+    interval = interval or 1
     job_counter = job_counter + 1
     local base = string.format("%s/khome-job.%d.%d", P.var_tmp, os.time(), job_counter)
     local out, rc, rc_tmp = base .. ".log", base .. ".rc", base .. ".rc.tmp"
@@ -112,7 +114,7 @@ function C.runQuiet(cmd, on_done)
     local function poll()
         local code = C.readFirstLine(rc)
         if not code then
-            UIManager:scheduleIn(1, poll)
+            UIManager:scheduleIn(interval, poll)
             return
         end
         local output = C.stripAnsi(C.readAll(out) or "")
@@ -120,7 +122,7 @@ function C.runQuiet(cmd, on_done)
         os.remove(rc)
         if on_done then on_done(tonumber(code) or -1, output) end
     end
-    UIManager:scheduleIn(1, poll)
+    UIManager:scheduleIn(interval, poll)
 end
 
 --[[

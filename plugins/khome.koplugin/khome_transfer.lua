@@ -175,6 +175,33 @@ local function bookExtension(name)
     return best
 end
 
+-- Pictures: only accepted when the session has a folder for sleep-screen pictures.
+Transfer.PICTURE_EXTENSIONS = { "png", "jpg", "jpeg" }
+
+local function pictureExtension(name)
+    local ext = name:lower():match("%.([%w]+)$")
+    for _i, known in ipairs(Transfer.PICTURE_EXTENSIONS) do
+        if ext == known and #name > #known + 1 then return known end
+    end
+    return nil
+end
+
+--- True if the name ends in a picture type (PNG or JPEG).
+function Transfer.isPictureName(name)
+    return type(name) == "string" and pictureExtension(name) ~= nil
+end
+
+--- "png" or "jpg" when the file really is one, judged by its first bytes; else nil.
+function Transfer.pictureKind(path)
+    local f = io.open(path, "rb")
+    if not f then return nil end
+    local head = f:read(8) or ""
+    f:close()
+    if head == "\137PNG\r\n\26\n" then return "png" end
+    if head:sub(1, 3) == "\255\216\255" then return "jpg" end
+    return nil
+end
+
 --- True if the name ends in a book type from our list that the reader can open.
 function Transfer.isBookName(name)
     if type(name) ~= "string" or not bookExtension(name) then return false end
@@ -186,10 +213,13 @@ function Transfer.isBookName(name)
 end
 
 --- The book types offered to the browser's file picker.
-function Transfer.acceptedExtensions()
+function Transfer.acceptedExtensions(with_pictures)
     local list = {}
     for _i, ext in ipairs(Transfer.BOOK_EXTENSIONS) do
         if Transfer.isBookName("x." .. ext) then list[#list + 1] = ext end
+    end
+    if with_pictures then
+        for _i, ext in ipairs(Transfer.PICTURE_EXTENSIONS) do list[#list + 1] = ext end
     end
     return list
 end
@@ -207,9 +237,9 @@ end
 Turn a name sent by a browser into a safe file name for the library folder.
 
 Returns the name, or nil and a short reason: "empty", "control", "dots", "hidden",
-"type".
+"type". Pictures (PNG, JPEG) are only accepted when `allow_pictures` is true.
 --]]
-function Transfer.sanitizeFilename(raw)
+function Transfer.sanitizeFilename(raw, allow_pictures)
     if type(raw) ~= "string" or raw == "" then return nil, "empty" end
     -- Control characters (NUL, newlines, escapes, DEL and the C1 block) never belong in a book's name.
     if raw:find("[%z\1-\31\127]") or raw:find("\194[\128-\159]") then return nil, "control" end
@@ -225,9 +255,15 @@ function Transfer.sanitizeFilename(raw)
     if name:sub(1, 1) == "." then return nil, "hidden" end
     -- Characters the Kindle's drive (FAT) can't store.
     name = name:gsub('[:*?"<>|]', "_")
-    if not Transfer.isBookName(name) then return nil, "type" end
+    local known
+    if Transfer.isBookName(name) then
+        known = bookExtension(name)
+    elseif allow_pictures and Transfer.isPictureName(name) then
+        known = pictureExtension(name)
+    end
+    if not known then return nil, "type" end
 
-    local ext = name:sub(-(#bookExtension(name) + 1)) -- as written, e.g. ".EPUB"
+    local ext = name:sub(-(#known + 1)) -- as written, e.g. ".EPUB"
     local stem = name:sub(1, #name - #ext)
     local room = Transfer.MAX_NAME_BYTES - #ext
     if #stem > room then
@@ -427,7 +463,7 @@ end
 
 function Session:page()
     if not self._page then
-        self._page = Page.render{ nonce = self.nonce, ext = Transfer.acceptedExtensions() }
+        self._page = Page.render{ nonce = self.nonce, ext = Transfer.acceptedExtensions(self.pictures_dir ~= nil) }
     end
     return self._page
 end
@@ -555,7 +591,7 @@ ROUTES["/api/hello"] = {
             ok = true,
             max = session.max_size,
             free = math.max(0, (session:freeSpace() or 0) - session.reserve - session.pending_bytes),
-            ext = Transfer.acceptedExtensions(),
+            ext = Transfer.acceptedExtensions(session.pictures_dir ~= nil),
         }, not keep)
     end,
 }
@@ -601,7 +637,7 @@ function Conn:beginUpload(req, keep)
     if raw_name == nil and req.headers["x-khome-name"] then
         raw_name = Transfer.urlDecode(req.headers["x-khome-name"])
     end
-    local name, why = Transfer.sanitizeFilename(raw_name)
+    local name, why = Transfer.sanitizeFilename(raw_name, session.pictures_dir ~= nil)
     if not name then
         if why == "type" then return self:fail(400, "type", MESSAGES.type) end
         return self:fail(400, "name", MESSAGES.name)
@@ -679,12 +715,27 @@ function Conn:finishUpload()
     local closed = up.file:close()
     local saved = closed and lfs.attributes(up.part, "size") == up.size
     local name = up.name
-    if saved and exists(session.dir .. "/" .. name) then
-        -- Something else created a file with our name meanwhile: never overwrite it.
-        name = Transfer.uniqueName(session.dir, name)
+    -- A picture goes to the sleep-screen folder, and only if it really is one: the
+    -- name alone proves nothing.
+    local dest = session.dir
+    local kind = "book"
+    if saved and not Transfer.isBookName(name) and Transfer.isPictureName(name) then
+        if not (session.pictures_dir and Transfer.pictureKind(up.part)) then
+            os.remove(up.part)
+            session:emit("failed", { name = up.name, reason = "type" })
+            return self:fail(400, "type", MESSAGES.type)
+        end
+        dest = session.pictures_dir
+        kind = "picture"
+        util.makePath(dest)
+        if not isDir(dest) then saved = false end
+    end
+    if saved and (dest ~= session.dir or exists(dest .. "/" .. name)) then
+        -- Never overwrite: something may already have this name there.
+        name = Transfer.uniqueName(dest, name)
         saved = name ~= nil
     end
-    local path = saved and (session.dir .. "/" .. name)
+    local path = saved and (dest .. "/" .. name)
     if saved then saved = os.rename(up.part, path) and true or false end
     if not saved then
         os.remove(up.part)
@@ -694,7 +745,7 @@ function Conn:finishUpload()
     pcall(ffiUtil.fsyncDirectory, path)
     session.received = session.received + 1
     self:json(201, { ok = true, name = name }, not up.keep)
-    session:emit("done", { name = name, path = path, size = up.size })
+    session:emit("done", { name = name, path = path, size = up.size, kind = kind })
 end
 
 --- Give the connection the next bytes from the client, split wherever they happen to be.
@@ -1026,6 +1077,12 @@ function Service:start()
     local UIManager = require("ui/uimanager")
     self.dir = self.dir or Transfer.targetDir()
     if not self.dir or not isDir(self.dir) then return nil, "folder" end
+    -- Pictures sent along become sleep-screen pictures (false turns that off).
+    if self.pictures_dir == nil then
+        local ok, Pics = pcall(require, "khome_sleeppics")
+        self.pictures_dir = ok and Pics.dir() or false
+    end
+    if self.pictures_dir == false then self.pictures_dir = nil end
     local token = Transfer.newToken()
     if not token then return nil, "token" end
     self.ip = usableIPv4(self.ip) or Transfer.net.localIP()
@@ -1034,6 +1091,7 @@ function Service:start()
     Transfer.removeStaleParts(self.dir)
     self.session = Session:new{
         dir = self.dir,
+        pictures_dir = self.pictures_dir,
         token = token,
         max_size = self.max_size,
         on_event = function(kind, info) self:onSessionEvent(kind, info) end,
@@ -1063,7 +1121,11 @@ function Service:onSessionEvent(kind, info)
     if kind == "done" then
         local Event = require("ui/event")
         local UIManager = require("ui/uimanager")
-        UIManager:broadcastEvent(Event:new("KhomeLibraryChanged", info.path))
+        if info.kind == "picture" then
+            UIManager:broadcastEvent(Event:new("KhomeSleepPicturesChanged", info.path))
+        else
+            UIManager:broadcastEvent(Event:new("KhomeLibraryChanged", info.path))
+        end
     end
     if self.on_event then self.on_event(kind, info) end
 end

@@ -161,19 +161,12 @@ end
 
 -- Looking at one picture: big, with "Use this picture".
 function Sleep.picturePage(item, on_used)
-    local state = { path = nil, failed = false, asked = false, saving = false }
-    return Kit.Page:new{
+    local state = { path = nil, failed = false, saving = false }
+    local page
+    page = Kit.Page:new{
         title = item.title,
-        build = function(page, width, height)
-            local Pics = mod("khome_sleeppics")
+        build = function(_page, width, height)
             local pad = Kit.pad()
-            if not state.asked then
-                state.asked = true
-                Pics.fetch(item.url, function(path)
-                    state.path, state.failed = path, path == nil
-                    if not page.closed then page:update() end
-                end)
-            end
             local body
             if state.failed then
                 body = Kit.text(_("This picture couldn't be fetched. Check Wi-Fi, go back and try again."), "body",
@@ -213,6 +206,19 @@ function Sleep.picturePage(item, on_used)
             }
         end,
     }
+    -- Ask for the picture before the page is drawn. One that the list already fetched
+    -- answers at once, and the page must be built knowing it: asking while building
+    -- left "Use this picture" greyed out for good, drawn before the answer came.
+    local Pics = mod("khome_sleeppics")
+    if Pics then
+        Pics.fetch(item.url, function(path)
+            state.path, state.failed = path, path == nil
+            if not page.closed then page:update() end -- does nothing before the page is first drawn
+        end)
+    else
+        state.failed = true
+    end
+    return page
 end
 
 function Sleep.browsePage()

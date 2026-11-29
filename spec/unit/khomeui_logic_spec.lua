@@ -150,6 +150,55 @@ describe("khome interface logic", function()
         end)
     end)
 
+    describe("sleep-screen pictures", function()
+        local function useButton(page)
+            local found
+            local function walk(w)
+                if type(w) ~= "table" or found then return end
+                if rawget(w, "text") == "Use this picture" and w.isEnabled then found = w end
+                for _, child in ipairs(w) do walk(child) end
+            end
+            walk(page)
+            return assert(found, "the page should have a Use this picture button")
+        end
+
+        it("can use a picture straight away when the list already fetched it", function()
+            local Sleep = require("khomeui_sleeppics")
+            local Pics = require("khome_sleeppics")
+            local real = Pics.fetch
+            Pics.fetch = function(_, cb) cb("/tmp/already-here.png") end -- answers at once
+            local page = Sleep.picturePage({ url = "https://example.org/a.png", title = "A" })
+            Pics.fetch = real
+            page:layout(600, 800)
+            assert.is_true(useButton(page):isEnabled())
+        end)
+
+        it("waits for a picture that is still on its way, then offers it", function()
+            local Sleep = require("khomeui_sleeppics")
+            local Pics = require("khome_sleeppics")
+            local real = Pics.fetch
+            local answer
+            Pics.fetch = function(_, cb) answer = cb end
+            local page = Sleep.picturePage({ url = "https://example.org/b.png", title = "B" })
+            Pics.fetch = real
+            page:layout(600, 800)
+            assert.is_false(useButton(page):isEnabled())
+            answer("/tmp/arrived.png")
+            assert.is_true(useButton(page):isEnabled())
+        end)
+
+        it("offers nothing when the picture couldn't be fetched", function()
+            local Sleep = require("khomeui_sleeppics")
+            local Pics = require("khome_sleeppics")
+            local real = Pics.fetch
+            Pics.fetch = function(_, cb) cb(nil) end
+            local page = Sleep.picturePage({ url = "https://example.org/c.png", title = "C" })
+            Pics.fetch = real
+            page:layout(600, 800)
+            assert.is_false(useButton(page):isEnabled())
+        end)
+    end)
+
     describe("store", function()
         it("is empty, not broken, when the store add-on is off", function()
             assert.are.same({}, Store.catalogs(nil))

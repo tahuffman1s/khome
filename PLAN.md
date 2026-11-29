@@ -42,7 +42,7 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | Own version, shown as "khome 1.2.0 (engine: KOReader 2026.07)" | Built (`khome.version`, `tools/khome-version.sh`, `khome_version.lua`). |
 | One updater; upstream builds never offered | Built: KOReader's OTA is off on Kindle; `khomeupdate.sh` refuses anything that is not a khome release; sha256 mandatory; resumable. |
 | Updates screen with release notes and a gentle badge | Built (Settings, Updates; "New" badge on the Settings row). KPM app updates are in the Apps tab, not underneath. |
-| CI builds three Kindle targets, runs specs and suites, publishes releases with sha256 sums | Written (`.github/workflows/khome.yml`), **never run**: it needs a push. |
+| CI builds three Kindle targets, runs specs and suites, publishes releases with sha256 sums | Working (`.github/workflows/khome.yml`): green on every push since 2026-11-29, and it published 0.1.0. |
 | Install: copy, tap Install, progress, reboot into welcome; idempotent | Built and tested off-device. The progress is the Library item's text output, not a custom full-screen drawing. |
 | Uninstall restores stock exactly, keeps books | Built and tested off-device (only `/etc/upstart/khome.conf` is ever added). |
 

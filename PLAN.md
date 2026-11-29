@@ -54,6 +54,8 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | Settings sections in plain language | Built: all eleven sections, every row with a one-line explanation (`khomeui_sections.lua`). Few reading settings are surfaced; the rest stay in the book's own menu. |
 | First run: language, Wi-Fi, time zone, font size, 3-screen tour | Built (`khomeui_firstrun.lua`). Time zone is a fixed offset the user picks, with no daylight-saving rules. khome's own strings are English only, so the language step changes KOReader's strings. |
 | E-ink rules (9 mm targets, no animation, refresh policy, font scaling) | Built into the kit; real refresh behaviour is a device check. |
+| Hidden books | Built: hold a book, "Hide this book"; listed under Sort and filter, Hidden books. Hidden books stay off Home too. |
+| First start | KOReader's own quick-start guide no longer opens first in a khome session (it would have, on a Kindle, before khome's welcome). |
 | Tests | Specs cover the screens' logic (`khomeui_logic`) and the list maths, library scanner, sort, filter, search and groups (`khomeui_books`); the three emulator walkthroughs cover the screens themselves. |
 
 ## 4. Store: built, free sources only
@@ -65,6 +67,7 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | Shop screens (search, book page, QR buy, My eBooks) | Not built: there is no shop. They return with a shop. |
 | Catalogs | Project Gutenberg, Standard Ebooks (needs a patron login), and libraries in Polish, Spanish and French. The last three answered when checked on 2026-11-28; Project Gutenberg was down for maintenance then, so its address is unverified. |
 | Back from a library | Returns to the Store tab (a marked hook in the catalog browser). Covered by a spec, not yet tried against a live catalog. |
+| Downloaded books | Fixed 2026-11-28: books from a free library were saved to the device's top folder, where the Library doesn't look, so they only showed under "Continue reading". They now go to the library folder, the Library refreshes when one arrives, and any book opened from elsewhere is listed too. |
 | Kindle Store books | Counted during the library scan and explained (Home when empty, Library's count line, Settings, Storage) instead of silently missing. They are not listed one by one. |
 
 ## 5. Apps, plugins, Jobman, terminal: mostly built

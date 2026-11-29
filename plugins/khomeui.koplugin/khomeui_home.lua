@@ -61,7 +61,13 @@ function Home.collect()
         if known[file] == nil then known[file] = Lib:bookFor(file) or false end
         return known[file] or nil
     end
-    local continue_file, recent_files = Books.pickFromHistory(ReadHistory.hist, function(file)
+    -- Hidden books stay out of Home.
+    local hidden = Lib:hiddenSet()
+    local history = {}
+    for _i, item in ipairs(ReadHistory.hist or {}) do
+        if not (item.file and hidden[item.file]) then history[#history + 1] = item end
+    end
+    local continue_file, recent_files = Books.pickFromHistory(history, function(file)
         local book = bookFor(file)
         return book and book.status or "unread"
     end, Home.MAX_COVERS)
@@ -79,7 +85,7 @@ function Home.collect()
     end
     data.scanning = Lib.state ~= "ready"
     if not data.scanning then
-        data.new = Books.pickNew(Lib.books, Home.MAX_COVERS, shown)
+        data.new = Books.pickNew(Books.visible(Lib.books, hidden), Home.MAX_COVERS, shown)
     end
     for _i, coll in ipairs(Lib:collections()) do
         if coll.count > 0 then table.insert(data.collections, coll) end

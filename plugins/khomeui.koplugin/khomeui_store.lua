@@ -48,7 +48,10 @@ function Store.open(shell, catalog)
         return
     end
     local function go()
-        local ok, why = plugin:openOpdsCatalog(catalog)
+        -- Downloads go where the library looks.
+        local ok_books, Books = pcall(require, "khomeui_books")
+        local dir = ok_books and Books.libraryDir() or nil
+        local ok, why = plugin:openOpdsCatalog(catalog, { download_dir = dir })
         if not ok then
             Kit.error(why or _("The catalog couldn't be opened."), _("Check Wi-Fi and try again."))
         end

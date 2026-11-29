@@ -51,8 +51,8 @@ end
 
 --- Opens one of `self.store:opdsCatalogs()` in the OPDS browser.
 -- @treturn bool true when opened; otherwise false and one sentence saying why
-function KhomeStore:openOpdsCatalog(catalog)
-    return Opds.open(self.ui, catalog)
+function KhomeStore:openOpdsCatalog(catalog, opts)
+    return Opds.open(self.ui, catalog, opts)
 end
 
 --- Opens the Store tab (khomeui shows it).

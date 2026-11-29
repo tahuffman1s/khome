@@ -74,6 +74,44 @@ local function isDir(path)
     return lfs.attributes(path, "mode") == "directory"
 end
 
+--- Is this file inside a hidden, notes or system folder (KOReader's own help pages, for one)?
+function Books.inSkippedFolder(file)
+    local depth = 0
+    for part in file:gmatch("([^/]+)/") do
+        depth = depth + 1
+        if part:sub(1, 1) == "." or part:sub(-4):lower() == ".sdr" or Books.SYSTEM_FOLDERS[part:lower()] then
+            return true
+        end
+    end
+    return false
+end
+
+--[[--
+Books that were opened from somewhere outside the library folder (downloaded to
+another folder, or opened in KOReader's own file browser) and are still there.
+`history_files` is a list of paths, `known` a table of paths already in the library.
+Returns the paths to add, in the order given, each once.
+--]]
+function Books.strays(history_files, known, is_book)
+    local out, seen = {}, {}
+    for _i, file in ipairs(history_files or {}) do
+        if type(file) == "string" and not known[file] and not seen[file] then
+            seen[file] = true
+            if not Books.inSkippedFolder(file) and is_book(file) then out[#out + 1] = file end
+        end
+    end
+    return out
+end
+
+--- The books that are not hidden. `hidden` is a table of paths.
+function Books.visible(list, hidden)
+    local out = {}
+    for _i, book in ipairs(list) do
+        if not hidden[book.file] then out[#out + 1] = book end
+    end
+    return out
+end
+
 --[[--
 The library folder: the home folder chosen in KOReader, else the device's own; on a
 Kindle its "documents" folder (where the Kindle keeps books) when there is one.
@@ -743,6 +781,24 @@ function Library:finishScan(scanner)
         self.by_file[book.file] = book
         if not book.has_meta then missing[#missing + 1] = book.file end
     end
+    -- Books read from outside the library folder belong in the library too: a book
+    -- you are reading must not be missing from the list of your books.
+    local history = {}
+    for _i, item in ipairs(d.ReadHistory.hist or {}) do
+        if item.file and not item.dim then history[#history + 1] = item.file end
+    end
+    local strays = Books.strays(history, self.by_file, function(file)
+        return lfs.attributes(file, "mode") == "file" and d.DocumentRegistry:hasProvider(file)
+    end)
+    for _i, file in ipairs(strays) do
+        local book = self:bookFor(file)
+        if book then
+            book.outside = true
+            table.insert(self.books, book)
+            self.by_file[file] = book
+            if not book.has_meta then missing[#missing + 1] = file end
+        end
+    end
     self.state = "ready"
     if not self._subscribed then
         self._subscribed = true
@@ -777,8 +833,42 @@ function Library:onBookInfo(file, info)
     end
 end
 
+-- ----------------------------------------------------------------------------
+-- Hidden books: still on the device, just kept out of Home and the Library.
+
+function Library:hiddenSet()
+    local set = G_reader_settings:readSetting("khome_hidden_books")
+    return type(set) == "table" and set or {}
+end
+
+function Library:isHidden(file)
+    return self:hiddenSet()[file] == true
+end
+
+function Library:setHidden(file, hidden)
+    local set = self:hiddenSet()
+    set[file] = hidden and true or nil
+    G_reader_settings:saveSetting("khome_hidden_books", set)
+end
+
+--- The books to show: everything that isn't hidden.
+function Library:visible()
+    return Books.visible(self.books, self:hiddenSet())
+end
+
+--- The hidden books that are still on the device.
+function Library:hiddenBooks()
+    local set = self:hiddenSet()
+    local out = {}
+    for _i, book in ipairs(self.books) do
+        if set[book.file] then out[#out + 1] = book end
+    end
+    return out
+end
+
 --- Forget a book that was deleted.
 function Library:remove(file)
+    self:setHidden(file, false)
     self.by_file[file] = nil
     for i = #self.books, 1, -1 do
         if self.books[i].file == file then table.remove(self.books, i) end

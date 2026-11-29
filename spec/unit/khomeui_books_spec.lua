@@ -212,4 +212,53 @@ describe("khome library logic", function()
             assert.truthy(Books.countText(5):find("5 books", 1, true))
         end)
     end)
+    describe("which books are shown", function()
+        it("takes in books read from outside the library folder, but not system files", function()
+            local known = { ["/lib/a.epub"] = true }
+            local on_disk = { ["/elsewhere/b.epub"] = true, ["/mnt/us/c.pdf"] = true, ["/mnt/us/koreader/help/quickstart.html"] = true,
+                ["/x/.hidden/d.epub"] = true, ["/x/Book.sdr/e.epub"] = true }
+            local strays = Books.strays({
+                "/lib/a.epub", "/elsewhere/b.epub", "/gone/z.epub", "/mnt/us/c.pdf", "/elsewhere/b.epub",
+                "/mnt/us/koreader/help/quickstart.html", "/x/.hidden/d.epub", "/x/Book.sdr/e.epub", 42,
+            }, known, function(file) return on_disk[file] == true end)
+            assert.are.same({ "/elsewhere/b.epub", "/mnt/us/c.pdf" }, strays)
+            assert.are.same({}, Books.strays(nil, {}, function() return true end))
+        end)
+
+        it("knows a system or hidden folder anywhere in a path", function()
+            assert.is_true(Books.inSkippedFolder("/mnt/us/koreader/help/en/quickstart.html"))
+            assert.is_true(Books.inSkippedFolder("/mnt/us/documents/.trash/a.epub"))
+            assert.is_true(Books.inSkippedFolder("/mnt/us/documents/Book.sdr/a.epub"))
+            assert.is_false(Books.inSkippedFolder("/mnt/us/documents/Novels/a.epub"))
+            assert.is_false(Books.inSkippedFolder("/mnt/us/a.epub"))
+        end)
+
+        it("leaves hidden books out of a list", function()
+            local list = { { file = "/a" }, { file = "/b" }, { file = "/c" } }
+            assert.are.same({ { file = "/a" }, { file = "/c" } }, Books.visible(list, { ["/b"] = true }))
+            assert.are.equal(3, #Books.visible(list, {}))
+        end)
+
+        it("remembers hidden books, and forgets one that is deleted", function()
+            local Lib = Books.Library
+            local saved = { books = Lib.books, by_file = Lib.by_file, folders = Lib.folders }
+            Lib.books = { { file = "/lib/a.epub" }, { file = "/lib/b.epub" } }
+            Lib.by_file = { ["/lib/a.epub"] = Lib.books[1], ["/lib/b.epub"] = Lib.books[2] }
+            Lib.folders = {}
+            G_reader_settings:delSetting("khome_hidden_books")
+            assert.is_false(Lib:isHidden("/lib/a.epub"))
+            Lib:setHidden("/lib/a.epub", true)
+            assert.is_true(Lib:isHidden("/lib/a.epub"))
+            assert.are.same({ "/lib/b.epub" }, { Lib:visible()[1].file })
+            assert.are.same({ "/lib/a.epub" }, { Lib:hiddenBooks()[1].file })
+            assert.are.same({ ["/lib/a.epub"] = true }, G_reader_settings:readSetting("khome_hidden_books"))
+            Lib:remove("/lib/a.epub")
+            assert.are.same({}, G_reader_settings:readSetting("khome_hidden_books"))
+            Lib:setHidden("/lib/b.epub", true)
+            Lib:setHidden("/lib/b.epub", false)
+            assert.are.equal(1, #Lib:visible())
+            Lib.books, Lib.by_file, Lib.folders = saved.books, saved.by_file, saved.folders
+            G_reader_settings:delSetting("khome_hidden_books")
+        end)
+    end)
 end)

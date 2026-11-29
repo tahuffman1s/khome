@@ -169,9 +169,10 @@ end
 -- the catalog's first page shows the reader's list of catalogs; closing it returns to
 -- wherever this was called from. The OPDS browser asks to connect to Wi-Fi itself.
 --
+-- `opts.download_dir`: where downloaded books go (khome passes the library folder).
 -- @treturn bool true when the browser was opened
 -- @treturn string when false: one sentence saying why
-function Opds.open(ui, preset)
+function Opds.open(ui, preset, opts)
     local plugin = ui and ui.opds
     if type(preset) ~= "table" or type(preset.url) ~= "string" then
         return false, _("That catalog couldn't be found.")
@@ -196,6 +197,33 @@ function Opds.open(ui, preset)
         end
     end
     item = item or { text = preset.title, url = preset.url }
+    -- Books go to the library folder (unless the reader chose a folder for this catalog
+    -- themselves). Without this they land in the device's top folder, where the library
+    -- doesn't look. A copy of the row is changed, so nothing is written to the reader's list.
+    local download_dir = opts and opts.download_dir
+    if download_dir and not item.download_dir then
+        local copy = {}
+        for k, v in pairs(item) do copy[k] = v end
+        copy.download_dir = download_dir
+        item = copy
+    end
+    -- Tell khome when a book has arrived, so the library shows it straight away.
+    if not browser.khome_announces then
+        browser.khome_announces = true
+        local function announce(file)
+            local Event = require("ui/event")
+            require("ui/uimanager"):broadcastEvent(Event:new("KhomeLibraryChanged", file))
+        end
+        for _i, name in ipairs({ "file_downloaded_callback", "file_read_now_callback" }) do
+            local original = browser[name]
+            if type(original) == "function" then
+                browser[name] = function(file, ...)
+                    pcall(announce, file)
+                    return original(file, ...)
+                end
+            end
+        end
+    end
     -- Back from this catalog's first page returns to khome's Store, not to the list
     -- of catalogs (a khome hook in OPDSBrowser:onReturn reads this).
     browser.khome_single_catalog = true

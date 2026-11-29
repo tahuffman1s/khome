@@ -122,6 +122,11 @@ Wi-Fi transfer:
       Settings → Storage say how many, and the number is right. (Which file types
       Amazon uses on this model: check that none are missed or wrongly counted.)
 - [ ] Store → a library → Back at its first page returns to the Store tab.
+- [ ] Download a book from a library: it is saved in `documents`, and it is in the
+      Library straight away (not only under Continue reading).
+- [ ] The very first start shows khome's welcome, not KOReader's "Quickstart guide".
+- [ ] Hide a book: gone from Home and the Library, listed under Sort and filter →
+      Hidden books, and back after "Show this book again". Still hidden after a restart.
 - [ ] Settings → Reading → Dictionaries: a dictionary downloads, and holding a word
       in a book looks it up.
 - [ ] Settings → Storage → Connect to Calibre finds Calibre on the same Wi-Fi.

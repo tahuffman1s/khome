@@ -37,6 +37,13 @@ Every book on the Kindle.
 
 Deleting asks first, and removes the book from the Kindle for good.
 
+**Hiding a book** keeps it on the Kindle but takes it out of Home and the Library:
+hold the book and choose **Hide this book**. To see hidden books, open **Sort and
+filter → Hidden books**; hold one there and choose **Show this book again**.
+
+The Library shows every book in your library folder, plus any book you have opened
+from somewhere else on the Kindle.
+
 ## Reading
 
 - Tap the right side of the page to go forward, the left side to go back. Swiping works too.

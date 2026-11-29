@@ -90,13 +90,13 @@ end
 
 --- The books to show now: filtered, searched and sorted.
 function Library.books(query)
-    local list = Books.filter(Lib.books, Library.filter())
+    local list = Books.filter(Lib:visible(), Library.filter())
     if query and query ~= "" then list = Books.search(list, query) end
     return Books.sort(list, Library.sort())
 end
 
 function Library.groups(by)
-    local groups = Books.group(Books.filter(Lib.books, Library.filter()), by, Lib:collections())
+    local groups = Books.group(Books.filter(Lib:visible(), Library.filter()), by, Lib:collections())
     if by ~= "series" then
         for _i, g in ipairs(groups) do g.books = Books.sort(g.books, Library.sort()) end
     end
@@ -327,6 +327,18 @@ function Library.bookSheet(shell, book)
             refreshAfterChange(shell)
         end })
     end
+    if Lib:isHidden(book.file) then
+        table.insert(items, { text = _("Show this book again"), on_tap = function()
+            Lib:setHidden(book.file, false)
+            refreshAfterChange(shell)
+        end })
+    else
+        table.insert(items, { text = _("Hide this book"), on_tap = function()
+            Lib:setHidden(book.file, true)
+            refreshAfterChange(shell)
+            Kit.message(_("Hidden. It stays on this device. To see hidden books, open Sort and filter in the Library."))
+        end })
+    end
     table.insert(items, { text = _("Delete"), on_tap = function()
         Kit.confirm{
             text = T(_("Delete “%1” from this device? This can't be undone."), book.title),
@@ -469,12 +481,34 @@ function Library.openCollection(shell, name)
     Kit.push(groupPage(shell, "collection", name, title))
 end
 
-local function optionsPage()
+-- The books that were hidden, to open them or bring them back.
+local function hiddenPage(shell)
+    local memory = {}
+    return Kit.Page:new{
+        title = _("Hidden books"),
+        khome_library = true,
+        build = function(page, width, height)
+            return Library.booksView(shell, Books.sort(Lib:hiddenBooks(), "title"), width, height, memory,
+                _("No books are hidden. To hide one, hold it in the Library and choose Hide this book."))
+        end,
+    }
+end
+Library.hiddenPage = hiddenPage
+
+local function optionsPage(shell)
     return Kit.Page:new{
         title = _("Sort and filter"),
         khome_library = true,
         rows = function()
+            local hidden = #Lib:hiddenBooks()
             return {
+                Kit.row{
+                    title = _("Hidden books"),
+                    subtitle = _("Books you hid from Home and the Library. Hold one to show it again."),
+                    value = hidden > 0 and Books.countText(hidden) or _("None"),
+                    chevron = true,
+                    on_tap = function() Kit.push(hiddenPage(shell)) end,
+                },
                 Kit.choiceRow{
                     title = _("Sort by"), subtitle = _("The order books are shown in."),
                     items = SORT_ITEMS, value_func = Library.sort,
@@ -575,7 +609,7 @@ function Library.build(shell, width, height)
         },
         {
             text = _("Sort and filter"), role = "small",
-            on_tap = function() Kit.push(optionsPage()) end,
+            on_tap = function() Kit.push(optionsPage(shell)) end,
         },
     }
     local head = VerticalGroup:new{
@@ -587,7 +621,7 @@ function Library.build(shell, width, height)
     local body_text, body
     if group ~= "none" and not query then
         local groups = Library.groups(group)
-        body_text = T(_("%1 · Grouped by %2"), Books.countText(#Books.filter(Lib.books, Library.filter())),
+        body_text = T(_("%1 · Grouped by %2"), Books.countText(#Books.filter(Lib:visible(), Library.filter())),
             itemText(GROUP_ITEMS, group):lower())
         local rows = {}
         for _i, g in ipairs(groups) do

@@ -372,6 +372,44 @@ describe("khomestore free catalogs (OPDS presets)", function()
             assert.are.equal(1, reinit)
         end)
 
+        it("sends downloads to the library folder without touching the reader's own list", function()
+            local selected
+            local row = { text = "Wolne Lektury", url = "https://wolnelektury.pl/opds/" }
+            local browser = { item_table = { { text = "Downloads" }, row }, onMenuSelect = function(_, item) selected = item end }
+            local plugin = { opds_browser = browser, onShowOPDSCatalog = function() end }
+            assert.is_true(Opds.open({ opds = plugin }, all_presets[3], { download_dir = "/library" }))
+            assert.are.equal("/library", selected.download_dir)
+            assert.is_nil(row.download_dir) -- a copy was changed, not the row
+            -- A folder the reader chose for this catalog wins.
+            row.download_dir = "/my/choice"
+            Opds.open({ opds = plugin }, all_presets[3], { download_dir = "/library" })
+            assert.are.equal("/my/choice", selected.download_dir)
+        end)
+
+        it("tells khome when a book has been downloaded, once per download", function()
+            local UIManager = require("ui/uimanager")
+            local announced = {}
+            local real = UIManager.broadcastEvent
+            UIManager.broadcastEvent = function(_, event)
+                if event.handler == "onKhomeLibraryChanged" then table.insert(announced, event.args[1]) end
+            end
+            local shown, read = {}, {}
+            local browser = {
+                item_table = { { text = "Downloads" } }, onMenuSelect = function() end,
+                file_downloaded_callback = function(file) table.insert(shown, file) end,
+                file_read_now_callback = function(file) table.insert(read, file) end,
+            }
+            local plugin = { opds_browser = browser, onShowOPDSCatalog = function() end }
+            Opds.open({ opds = plugin }, all_presets[3])
+            Opds.open({ opds = plugin }, all_presets[3]) -- opening again must not wrap twice
+            browser.file_downloaded_callback("/library/a.epub")
+            browser.file_read_now_callback("/library/b.epub")
+            UIManager.broadcastEvent = real
+            assert.are.same({ "/library/a.epub", "/library/b.epub" }, announced)
+            assert.are.same({ "/library/a.epub" }, shown)
+            assert.are.same({ "/library/b.epub" }, read)
+        end)
+
         it("marks the browser when a library is opened from the Store", function()
             local selected
             local browser = { item_table = { { text = "Downloads" } }, onMenuSelect = function(_, item) selected = item end }

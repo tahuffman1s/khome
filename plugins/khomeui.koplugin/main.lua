@@ -57,6 +57,13 @@ end
 function KhomeUI:init()
     -- The time zone chosen at the first start (nothing else tells the clock where we are).
     FirstRun.applyZone()
+    -- Anything KOReader downloads (books from catalogs, for one) goes to the library
+    -- folder unless the reader chose another: its own default is the device's top
+    -- folder, which the library doesn't show.
+    if KhomeUI.isEnabled() and not G_reader_settings:has("download_dir") then
+        local dir = Books.libraryDir()
+        if dir then G_reader_settings:saveSetting("download_dir", dir) end
+    end
     self.shell = Shell
     self.kit = Kit
     self:onDispatcherRegisterActions()

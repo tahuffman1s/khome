@@ -4,6 +4,7 @@ starts it on a PTY.
 
   local Session = require("inkterm_session")
   local plan = Session.plan({ is_kindle = true })   --> { argv, env, cwd }
+  local plan = Session.plan({ home = "/mnt/ext1" }) --> the same, starting in that folder
   local pty, err = Session.start(rows, cols, { is_kindle = true })
 
 plan() has no side effects: `opts.exists(path)` and `opts.getenv(name)` can be
@@ -66,7 +67,10 @@ function Session.plan(opts)
 
     local home = getenv("KHOME_INKTERM_HOME")
     if not home or home == "" then
-        if opts.is_kindle then
+        if opts.home and opts.home ~= "" then
+            -- The device's storage, where its owner's files are (a PocketBook's /mnt/ext1).
+            home = opts.home
+        elseif opts.is_kindle then
             home = Session.KINDLE_HOME
         else
             home = getenv("HOME")

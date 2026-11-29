@@ -35,6 +35,7 @@ local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local socket = require("socket")
 local util = require("util")
+local Platform = require("khome_platform")
 local T = require("ffi/util").template
 local _ = require("gettext")
 
@@ -556,6 +557,8 @@ local MESSAGES = {
     space = _("The Kindle doesn't have enough free space for this book."),
     save = _("The Kindle couldn't save this book. Try again."),
 }
+-- The messages say "Kindle"; a browser is told about the device it is talking to.
+for code, message in pairs(MESSAGES) do MESSAGES[code] = Platform.text(message) end
 
 local function requestToken(req)
     return req.headers[Transfer.TOKEN_HEADER] or req.query.t
@@ -1007,8 +1010,7 @@ end
 
 --- This device's Wi-Fi address, or nil.
 function Transfer.net.localIP()
-    local Device = require("device")
-    if Device:isKindle() then
+    if Platform.isKindle() then
         -- A Kindle can have other routes (cellular, USB network): we want Wi-Fi.
         local NetworkMgr = require("ui/network/manager")
         local interface = NetworkMgr:getNetworkInterfaceName() or "wlan0"
@@ -1039,8 +1041,7 @@ Transfer.Service = Service
 -- screen is open (platform/kindle/koreader.sh does the same for calibre). The port
 -- is a number we chose ourselves; nothing from the network reaches this command.
 local function firewall(open, port)
-    local Device = require("device")
-    if not Device:isKindle() then return end
+    if not Platform.has("firewall") then return end
     port = tonumber(port)
     if not port or port ~= math.floor(port) or port < 1024 or port > 65535 then return end
     local rule = string.format("INPUT -i wlan0 -p tcp --dport %d -j ACCEPT", port)
@@ -1052,12 +1053,11 @@ local function firewall(open, port)
 end
 
 local function keepAwake(on)
-    local Device = require("device")
     local UIManager = require("ui/uimanager")
     if on then UIManager:preventStandby() else UIManager:allowStandby() end
     -- On a Kindle the system puts the device to sleep; ask it not to (unless the
     -- Keep alive plugin already owns that switch).
-    if Device:isKindle() and not require("pluginshare").keepalive then
+    if Platform.isKindle() and not require("pluginshare").keepalive then
         os.execute("lipc-set-prop com.lab126.powerd preventScreenSaver " .. (on and "1" or "0") .. " >/dev/null 2>&1")
     end
 end
@@ -1079,8 +1079,9 @@ function Service:start()
     if not self.dir or not isDir(self.dir) then return nil, "folder" end
     -- Pictures sent along become sleep-screen pictures (false turns that off).
     if self.pictures_dir == nil then
+        -- Only where khome draws the sleep screen: elsewhere a picture has nowhere to go.
         local ok, Pics = pcall(require, "khome_sleeppics")
-        self.pictures_dir = ok and Pics.dir() or false
+        self.pictures_dir = Platform.has("sleep_screen") and ok and Pics.dir() or false
     end
     if self.pictures_dir == false then self.pictures_dir = nil end
     local token = Transfer.newToken()

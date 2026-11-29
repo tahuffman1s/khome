@@ -12,27 +12,36 @@ The script and the style sheet carry a per-session nonce; the Content-Security-P
 allows nothing else.
 --]]
 
+local Platform = require("khome_platform")
 local _ = require("gettext")
 
 local Page = {}
 
+-- The strings say "Kindle"; the page names the device it is served from.
+local function forThisDevice(strings)
+    for key, text in pairs(strings) do strings[key] = Platform.text(text) end
+    return strings
+end
+
 -- Strings used by the markup ({{key}} in the template).
 function Page.htmlStrings()
-    return {
+    return forThisDevice{
         title = _("Send books to this Kindle"),
         code_intro = _("Type the code shown on the Kindle screen."),
         code_label = _("Code"),
         code_button = _("Continue"),
         hint = _("Choose the books you want to send. Keep the Kindle on its Wi-Fi screen until they have all arrived."),
         choose = _("Choose books"),
-        drop = _("On a computer you can also drag books onto this page. Pictures (PNG or JPEG) you send become sleep-screen pictures."),
+        drop = Platform.has("sleep_screen")
+            and _("On a computer you can also drag books onto this page. Pictures (PNG or JPEG) you send become sleep-screen pictures.")
+            or _("On a computer you can also drag books onto this page."),
         noscript = _("This page needs JavaScript. Turn it on in your browser, then reload the page."),
     }
 end
 
 -- Strings used by the script (the S object).
 function Page.scriptStrings()
-    return {
+    return forThisDevice{
         code_wrong = _("That code doesn't match. Check the Kindle screen and try again."),
         stale = _("This page is out of date. Scan the code on the Kindle screen again, or type the code it shows now."),
         offline = _("Couldn't reach the Kindle. Check that its Wi-Fi screen is still open and that you are on the same Wi-Fi."),

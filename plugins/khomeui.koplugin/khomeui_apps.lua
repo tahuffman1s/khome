@@ -11,6 +11,7 @@ local Event = require("ui/event")
 local Geom = require("ui/geometry")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
+local lfs = require("libs/libkoreader-lfs")
 local T = require("ffi/util").template
 local _ = require("gettext")
 
@@ -33,7 +34,20 @@ end
 -- ----------------------------------------------------------------------------
 -- Tools
 
+--- Can a terminal run here? A PocketBook that hasn't been opened up (rooted) gives
+-- programs no terminal device, and there the terminal is left out of the menus.
+-- `exists(path)` is for tests.
+function Apps.terminalAvailable(exists)
+    if not Kit.deviceIs("pocketbook") then return true end
+    exists = exists or function(path) return lfs.attributes(path, "mode") ~= nil end
+    return exists("/dev/ptmx") == true
+end
+
 function Apps.openTerminal(shell)
+    if not Apps.terminalAvailable() then
+        Kit.error(Kit.deviceText(_("The terminal can't start on this Kindle.")), _("Its own software doesn't allow one. Nothing is wrong with khome."))
+        return
+    end
     if shell.ui and shell.ui.inkterm then
         UIManager:broadcastEvent(Event:new("InkTermOpen"))
     else
@@ -146,6 +160,11 @@ end
 function Apps.kpmRows(shell, rows)
     local KPM = mod("khome_kpm")
     local plugin = khomePlugin(shell)
+    if not Kit.deviceHas("kpm") then
+        -- No app manager on this kind of device: its own apps are on its own screen.
+        table.insert(rows, Kit.textRow(Kit.deviceText(_("The Kindle's own apps are on its own screen. To get there, open Settings, Restart and power, and choose Show the Kindle's own screen."))))
+        return
+    end
     if not (KPM and plugin) then
         table.insert(rows, Kit.textRow(_("More apps are available on a Kindle running khome.")))
         return
@@ -279,13 +298,16 @@ function Apps.build(shell, width, height)
     end
     used = used + pad
     table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = width, h = pad }, Kit.text(" ", "small") })
-    add(Kit.buttonRow{
-        width = width - 2 * pad,
-        { text = _("Terminal"), on_tap = function() Apps.openTerminal(shell) end },
-        { text = _("Jobman"), on_tap = function() Apps.openJobman(shell) end },
-        { text = _("Add-ons"), on_tap = function() Kit.push(Apps.addonsPage()) end },
-    })
-    if KPM and plugin and KPM.isInstalled() then
+    local tools = { width = width - 2 * pad }
+    if Apps.terminalAvailable() then
+        table.insert(tools, { text = _("Terminal"), on_tap = function() Apps.openTerminal(shell) end })
+    end
+    if Kit.deviceHas("jobman") then
+        table.insert(tools, { text = _("Jobman"), on_tap = function() Apps.openJobman(shell) end })
+    end
+    table.insert(tools, { text = _("Add-ons"), on_tap = function() Kit.push(Apps.addonsPage()) end })
+    add(Kit.buttonRow(tools))
+    if Kit.deviceHas("kpm") and KPM and plugin and KPM.isInstalled() then
         local waiting = Apps.updatesWaiting((KPM.list()))
         add(Kit.buttonRow{
             width = width - 2 * pad,

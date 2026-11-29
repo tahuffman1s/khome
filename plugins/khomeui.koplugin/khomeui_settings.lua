@@ -7,6 +7,10 @@ Updates, Backup and restore, Apps and tools, Restart and power.
 The logic is in the khome plugin (khome_system, khome_updates, khome_version); this
 file is the screens. Off a Kindle (the emulator) every section still opens, and says
 so where something only works on the device.
+
+khome also runs on PocketBooks. The strings here say "Kindle"; D() puts the name of
+the device in hand into the ones that are shown everywhere, and has() leaves out what
+a device doesn't have (khome_platform.lua lists what each can do).
 --]]
 
 local Device = require("device")
@@ -33,7 +37,11 @@ local function inKhomeSession()
     return os.getenv("KHOME") == "1"
 end
 
-local ONLY_ON_KINDLE = _("This works on a Kindle running khome.")
+local D, has = Kit.deviceText, Kit.deviceHas
+
+local function onlyOnKindle()
+    return _("This works on a Kindle running khome.")
+end
 
 -- ----------------------------------------------------------------------------
 -- Wi-Fi
@@ -57,9 +65,13 @@ function Settings.wifiPage(shell)
             end
             table.insert(rows, Kit.row{
                 title = _("Network"),
-                subtitle = _("The Wi-Fi network this Kindle is using."),
+                subtitle = D(_("The Wi-Fi network this Kindle is using.")),
                 value = network or _("Not connected"),
             })
+            if not has("network_list") then
+                table.insert(rows, Kit.textRow(D(_("Turning Wi-Fi on joins a network the Kindle already knows. To join a new one, use the Kindle's own Wi-Fi settings."))))
+                return rows
+            end
             table.insert(rows, Kit.row{
                 title = _("Choose a network"),
                 subtitle = _("Shows the networks nearby. Tap one to join it; hold one to forget it."),
@@ -110,6 +122,16 @@ function Settings.displayPage(shell)
                     UIManager:setRefreshRate(v, v)
                 end,
             })
+            if not has("own_clock") then
+                table.insert(rows, Kit.toggleRow{
+                    title = _("12-hour clock"),
+                    subtitle = _("Shows 3:45 PM instead of 15:45."),
+                    checked_func = Kit.twelveHour,
+                    on_change = function(on) Kit.setTwelveHour(on) end,
+                })
+                table.insert(rows, Kit.textRow(D(_("The time and the time zone are set in the Kindle's own settings."))))
+                return rows
+            end
             local FirstRun = require("khomeui_firstrun")
             local zones = {}
             for _i, zone in ipairs(FirstRun.ZONES) do
@@ -275,8 +297,8 @@ function Settings.sleepPage()
             if count > 0 then table.insert(items, 1, { _("Your pictures, a different one each time"), "pictures" }) end
             local rows = {
                 Kit.choiceRow{
-                    title = _("While the Kindle sleeps, show"),
-                    subtitle = _("What stays on the screen when the Kindle is asleep."),
+                    title = D(_("While the Kindle sleeps, show")),
+                    subtitle = D(_("What stays on the screen when the Kindle is asleep.")),
                     items = items,
                     value_func = function()
                         if Pics and Pics.inUse() and count > 0 then return "pictures" end
@@ -302,7 +324,7 @@ function Settings.sleepPage()
                 Kit.sectionHeader(_("Sleep-screen pictures")),
                 Kit.row{
                     title = _("My pictures"),
-                    subtitle = _("The pictures on this Kindle. Tap one to remove it."),
+                    subtitle = D(_("The pictures on this Kindle. Tap one to remove it.")),
                     value = Pics and Pics.countText(count) or nil,
                     chevron = true,
                     on_tap = function() Kit.push(Sleep.myPicturesPage()) end,
@@ -345,7 +367,7 @@ function Settings.storagePage(shell)
                     value = tostring(#Books.Library.books),
                 })
             end
-            if ok and Books.Library and (Books.Library.kindle_store or 0) > 0 then
+            if ok and has("kindle_store") and Books.Library and (Books.Library.kindle_store or 0) > 0 then
                 table.insert(rows, Kit.row{
                     title = _("Books from the Kindle Store"),
                     subtitle = Books.kindleStoreNote(Books.Library.kindle_store),
@@ -382,10 +404,12 @@ function Settings.storagePage(shell)
             if Device:canToggleMassStorage() then
                 table.insert(rows, Kit.row{
                     title = _("Connect to a computer"),
-                    subtitle = _("khome steps aside while the computer uses the Kindle's storage."),
+                    subtitle = D(_("khome steps aside while the computer uses the Kindle's storage.")),
                     chevron = true,
                     on_tap = function() require("ui/elements/mass_storage"):start(true) end,
                 })
+            elseif Kit.deviceIs("pocketbook") then
+                table.insert(rows, Kit.textRow(_("To copy books from a computer, plug in the cable and choose the computer connection when the PocketBook asks. khome closes while the computer uses the storage; open it again afterwards.")))
             else
                 table.insert(rows, Kit.textRow(_("To copy books from a computer, plug in the cable. The Kindle shows up on the computer; copy books into its documents folder.")))
             end
@@ -419,7 +443,7 @@ end
 
 function Settings.aboutPage()
     return Kit.Page:new{
-        title = _("About this Kindle"),
+        title = D(_("About this Kindle")),
         rows = function()
             local rows = {}
             local System, Version = mod("khome_system"), mod("khome_version")
@@ -445,7 +469,11 @@ function Settings.aboutPage()
                 end,
             })
             table.insert(rows, Kit.sectionHeader(_("Thanks")))
-            table.insert(rows, Kit.textRow(_("khome is built on KOReader. Jobman is by KindleTweaks. The app manager (KPM) is by the KindleModding community.")))
+            if has("kpm") then
+                table.insert(rows, Kit.textRow(_("khome is built on KOReader. Jobman is by KindleTweaks. The app manager (KPM) is by the KindleModding community.")))
+            else
+                table.insert(rows, Kit.textRow(_("khome is built on KOReader.")))
+            end
             return rows
         end,
     }
@@ -509,6 +537,7 @@ function Settings.updatesPage(shell)
                 end,
             })
 
+            if not has("vendor_updates") then return rows end
             table.insert(rows, Kit.sectionHeader(_("Amazon's own updates")))
             if System and System.canManageAmazonUpdates() then
                 if amazon == nil then
@@ -573,7 +602,7 @@ function Settings.backupPage()
             table.insert(rows, Kit.textRow(_("A backup holds your settings and reading history. Your books are not in it: they are files you can copy to a computer yourself.")))
             table.insert(rows, Kit.row{
                 title = _("Back up now"),
-                subtitle = _("Saves a backup in the khome-backups folder on this Kindle."),
+                subtitle = D(_("Saves a backup in the khome-backups folder on this Kindle.")),
                 chevron = true,
                 on_tap = function()
                     local busy = Kit.busy(_("Saving a backup…"))
@@ -644,25 +673,53 @@ function Settings.toolsPage(shell)
         rows = function(page)
             local rows = {}
             local System = mod("khome_system")
-            table.insert(rows, Kit.row{
-                title = _("Terminal"),
-                subtitle = _("A command line, for people who want one."),
-                chevron = true,
-                on_tap = function() require("khomeui_apps").openTerminal(shell) end,
-            })
-            table.insert(rows, Kit.row{
-                title = _("Jobman"),
-                subtitle = _("Remote access (SSH), battery health and more. By KindleTweaks."),
-                chevron = true,
-                on_tap = function() require("khomeui_apps").openJobman(shell) end,
-            })
+            local terminal = require("khomeui_apps").terminalAvailable()
+            if terminal then
+                table.insert(rows, Kit.row{
+                    title = _("Terminal"),
+                    subtitle = _("A command line, for people who want one."),
+                    chevron = true,
+                    on_tap = function() require("khomeui_apps").openTerminal(shell) end,
+                })
+            end
+            if has("jobman") then
+                table.insert(rows, Kit.row{
+                    title = _("Jobman"),
+                    subtitle = _("Remote access (SSH), battery health and more. By KindleTweaks."),
+                    chevron = true,
+                    on_tap = function() require("khomeui_apps").openJobman(shell) end,
+                })
+            end
             table.insert(rows, Kit.row{
                 title = _("Add-ons"),
                 subtitle = _("Turn extra features on or off."),
                 chevron = true,
                 on_tap = function() Kit.push(require("khomeui_apps").addonsPage()) end,
             })
-            if System and System.startsAtBoot() ~= "not_installed" then
+            local boot = has("boot") and System and System.startsAtBoot() or "not_installed"
+            if boot == "other" then
+                table.insert(rows, Kit.textRow(_("Another home screen is installed on this PocketBook, so khome can't start with it. khome leaves that home screen alone.")))
+            elseif boot ~= "not_installed" and Kit.deviceIs("pocketbook") then
+                table.insert(rows, Kit.toggleRow{
+                    title = _("Start khome when the PocketBook starts"),
+                    subtitle = _("Off: the PocketBook starts with its own home screen, and khome opens from its apps."),
+                    checked_func = function() return System.startsAtBoot() == "on" end,
+                    on_change = function(on, row)
+                        local function set()
+                            local ok, why = System.setStartsAtBoot(on)
+                            if not ok then Kit.error(why or _("That didn't work."), _("Nothing was changed.")) end
+                            row:update()
+                        end
+                        if not on then return set() end
+                        Kit.confirm{
+                            text = _("Start khome when the PocketBook starts?\n\nkhome becomes the first screen you see. If khome can't be used three times in a row, the PocketBook's own home screen comes back by itself.\n\nThis is new and has not been tried on every PocketBook."),
+                            ok_text = _("Turn on"),
+                            on_ok = set,
+                            on_cancel = function() row:update() end,
+                        }
+                    end,
+                })
+            elseif boot ~= "not_installed" then
                 table.insert(rows, Kit.toggleRow{
                     title = _("Start khome when the Kindle starts"),
                     subtitle = _("Off: the Kindle starts the normal way, and khome opens from its Library."),
@@ -670,25 +727,27 @@ function Settings.toolsPage(shell)
                     on_change = function(on) System.setStartsAtBoot(on) end,
                 })
             end
-            table.insert(rows, Kit.row{
-                title = _("Open Recovery"),
-                subtitle = _("A simple menu for fixing problems: safe start, computer connection, uninstall."),
-                chevron = true,
-                on_tap = function()
-                    if not (System and inKhomeSession()) then
-                        Kit.message(ONLY_ON_KINDLE)
-                        return
-                    end
-                    Kit.confirm{
-                        text = _("Close khome and open Recovery?"),
-                        ok_text = _("Open Recovery"),
-                        on_ok = function()
-                            local ok, why = System.openRecovery()
-                            if not ok then Kit.message(why) end
-                        end,
-                    }
-                end,
-            })
+            if has("recovery") then
+                table.insert(rows, Kit.row{
+                    title = _("Open Recovery"),
+                    subtitle = _("A simple menu for fixing problems: safe start, computer connection, uninstall."),
+                    chevron = true,
+                    on_tap = function()
+                        if not (System and inKhomeSession()) then
+                            Kit.message(onlyOnKindle())
+                            return
+                        end
+                        Kit.confirm{
+                            text = _("Close khome and open Recovery?"),
+                            ok_text = _("Open Recovery"),
+                            on_ok = function()
+                                local ok, why = System.openRecovery()
+                                if not ok then Kit.message(why) end
+                            end,
+                        }
+                    end,
+                })
+            end
             table.insert(rows, Kit.row{
                 title = _("Activity log"),
                 subtitle = _("What khome did when it last started, for finding problems."),
@@ -731,26 +790,31 @@ function Settings.powerPage(shell)
             })
             if Device:canReboot() then
                 table.insert(rows, Kit.row{
-                    title = _("Restart the Kindle"), subtitle = _("Turns the Kindle off and on again."), chevron = true,
+                    title = D(_("Restart the Kindle")), subtitle = D(_("Turns the Kindle off and on again.")), chevron = true,
                     on_tap = function() UIManager:askForReboot() end,
                 })
             end
             if Device:canPowerOff() then
                 table.insert(rows, Kit.row{
-                    title = _("Power off"), subtitle = _("Turns the Kindle off completely."), chevron = true,
+                    title = _("Power off"), subtitle = D(_("Turns the Kindle off completely.")), chevron = true,
                     on_tap = function() UIManager:askForPowerOff() end,
                 })
             end
             if inKhomeSession() then
                 table.insert(rows, Kit.row{
-                    title = _("Show the Kindle's own screen"),
-                    subtitle = _("Leaves khome until the next restart. Open khome in the Library to return."),
+                    title = D(_("Show the Kindle's own screen")),
+                    subtitle = Kit.deviceIs("pocketbook")
+                        and _("Leaves khome until the next restart. Open khome from the PocketBook's apps to return.")
+                        or _("Leaves khome until the next restart. Open khome in the Library to return."),
                     chevron = true,
                     on_tap = function()
                         Kit.confirm{
-                            text = _("Close khome and show the Kindle's own screen?"),
+                            text = D(_("Close khome and show the Kindle's own screen?")),
                             ok_text = _("Close khome"),
-                            on_ok = function() shell.ui:handleEvent(Event:new("Exit")) end,
+                            on_ok = function()
+                                local System = mod("khome_system")
+                                if System then System.showKindleScreen(shell.ui) else shell.ui:handleEvent(Event:new("Exit")) end
+                            end,
                         }
                     end,
                 })
@@ -767,20 +831,29 @@ end
 function Settings.sections()
     local Updates = mod("khome_updates")
     local update_ready = Updates and Updates.available()
-    return {
+    local sections = {
         { id = "wifi", title = _("Wi-Fi"), subtitle = _("Join a network, or turn Wi-Fi off to save power."), page = Settings.wifiPage },
         { id = "display", title = _("Display"), subtitle = _("Light, warmth, dark mode and the size of menus."), page = Settings.displayPage },
         { id = "reading", title = _("Reading"), subtitle = _("Text size in books, and where khome starts."), page = Settings.readingPage },
-        { id = "sleep", title = _("Sleep screen"), subtitle = _("What shows while the Kindle is asleep."), page = Settings.sleepPage },
-        { id = "storage", title = _("Storage"), subtitle = _("Free space, and getting books onto the Kindle."), page = Settings.storagePage },
+        { id = "sleep", needs = "sleep_screen", title = _("Sleep screen"), subtitle = D(_("What shows while the Kindle is asleep.")), page = Settings.sleepPage },
+        { id = "storage", title = _("Storage"), subtitle = D(_("Free space, and getting books onto the Kindle.")), page = Settings.storagePage },
         { id = "battery", title = _("Battery"), subtitle = _("Charge left, and how to make it last."), page = Settings.batteryPage },
-        { id = "about", title = _("About this Kindle"), subtitle = _("Model, serial number and versions."), page = Settings.aboutPage },
+        { id = "about", title = D(_("About this Kindle")), subtitle = _("Model, serial number and versions."), page = Settings.aboutPage },
         { id = "updates", title = _("Updates"), subtitle = update_ready and _("A new version of khome is ready.") or _("Keep khome up to date."),
           value = update_ready and _("New") or nil, page = Settings.updatesPage },
         { id = "backup", title = _("Backup and restore"), subtitle = _("Save your settings, or put them back."), page = Settings.backupPage },
-        { id = "tools", title = _("Apps and tools"), subtitle = _("Terminal, Jobman, add-ons, Recovery and the log."), page = Settings.toolsPage },
+        { id = "tools", title = _("Apps and tools"),
+          subtitle = has("recovery") and _("Terminal, Jobman, add-ons, Recovery and the log.")
+              or _("Add-ons, starting with the PocketBook, and the log."),
+          page = Settings.toolsPage },
         { id = "power", title = _("Restart and power"), subtitle = _("Sleep, restart or power off."), page = Settings.powerPage },
     }
+    -- A section about something this device doesn't have is left out altogether.
+    local shown = {}
+    for _i, section in ipairs(sections) do
+        if not section.needs or has(section.needs) then table.insert(shown, section) end
+    end
+    return shown
 end
 
 function Settings.build(shell, width, height)

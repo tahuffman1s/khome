@@ -5,8 +5,9 @@ Settings pages (khomeui) and the old Kindle menu both build on this.
     local System = require("khome_system")
     System.about()                       -- sections of { label, value } for "About this Kindle"
     System.storage()                     -- { free = bytes, total = bytes } or nil
-    System.startsAtBoot()                -- "on" | "off" | "not_installed"
-    System.setStartsAtBoot(true)
+    System.startsAtBoot()                -- "on" | "off" | "not_installed" | "other" (a PocketBook
+                                         --   with someone else's home screen installed)
+    System.setStartsAtBoot(true)         -- true, or false and a sentence
     System.amazonUpdates(cb)             -- cb("allowed" | "blocked" | "unknown", by_khome)
     System.setAmazonUpdates(block, cb)   -- cb(ok, message)
     System.openRecovery()                -- true when khome will now close and open Recovery
@@ -15,13 +16,15 @@ Settings pages (khomeui) and the old Kindle menu both build on this.
     System.backup(cb), System.backups(), System.restore(file, cb)
 
 Everything answers politely off a Kindle (the emulator): values are nil, actions return
-false with a sentence saying why.
+false with a sentence saying why. On a PocketBook the device facts come from its own
+system (InkView), and what only a Kindle has is left out (see khome_platform).
 --]]
 
 local C = require("khome_common")
 local Device = require("device")
 local Event = require("ui/event")
 local NetworkMgr = require("ui/network/manager")
+local Platform = require("khome_platform")
 local UIManager = require("ui/uimanager")
 local Version = require("khome_version")
 local lfs = require("libs/libkoreader-lfs")
@@ -36,31 +39,87 @@ local System = {}
 -- --------------------------------------------------------------------------
 -- About
 
---- "KindlePaperWhite5" -> "Kindle Paperwhite 5"
+-- What PocketBook calls its models: KOReader knows them by short names (the ones in
+-- frontend/device/pocketbook/device.lua, where this list comes from).
+System.POCKETBOOK_MODELS = {
+    PB515 = "Mini", PB606 = "Basic 4", PB611 = "Basic", PB613B = "Basic", PB614W = "Basic 3",
+    PBBLux = "Basic Lux", PBBLux2 = "Basic Lux 2", PBBLux3 = "Basic Lux 3", PBBLux4 = "Basic Lux 4",
+    PBVerseLite = "Verse Lite", PBTouch = "Touch", PBTouchLux = "Touch Lux",
+    PBBasicTouch = "Basic Touch", PBBasicTouch2 = "Basic Touch 2", PBLux3 = "Touch Lux 3",
+    PBLux4 = "Touch Lux 4", PBTouchLux5 = "Touch Lux 5", PB629 = "Verse", PBSense = "Sense",
+    PBTouchHD = "Touch HD", PBTouchHDPlus = "Touch HD 3", PBColor = "Color", PB634 = "Verse Pro",
+    PBVerseProColor = "Verse Pro Color", PB635 = "Verta", PBAqua = "Aqua", PBAqua2 = "Aqua 2",
+    PBUltra = "Ultra", PB700 = "Era", PBEraColor = "Era Color", PB710 = "Era Lite",
+    PBInkPad3 = "InkPad 3", PBInkPad3Pro = "InkPad 3 Pro", PBInkPadColor = "InkPad Color",
+    PBInkPadColor2 = "InkPad Color 2", PBInkPadColor3 = "InkPad Color 3", PBInkPad4 = "InkPad 4",
+    PBColorLux = "Color Lux", PBInkPad = "InkPad", PB970 = "InkPad Lite", PB1030 = "InkPad One",
+    PB1040 = "InkPad X",
+}
+
+--- "KindlePaperWhite5" -> "Kindle Paperwhite 5"; "PB970" -> "PocketBook InkPad Lite"
 function System.prettyModel(model)
     if not model then return nil end
+    local pocketbook = System.POCKETBOOK_MODELS[model]
+    if pocketbook then return "PocketBook " .. pocketbook end
+    if model:match("^PB%d") then return "PocketBook " .. model:sub(3) end
     local s = model:gsub("PaperWhite", "Paperwhite"):gsub("ColorSoft", "Colorsoft")
     s = s:gsub("(%l)(%u)", "%1 %2"):gsub("(%a)(%d)", "%1 %2")
     return s
 end
 
---- The Kindle's own software version, like "5.18.6 (4612440021)".
+-- Asks the PocketBook's own system (InkView) for a piece of text about the device.
+-- nil off a PocketBook, and when this firmware doesn't have the function.
+local function inkviewText(func_name)
+    if not Platform.isPocketBook() then return nil end
+    local ok, value = pcall(function()
+        local ffi = require("ffi")
+        local inkview = require("ffi/inkview")
+        pcall(ffi.cdef, "char *" .. func_name .. "(void);")
+        local text = inkview[func_name]()
+        return text ~= nil and ffi.string(text) or nil
+    end)
+    if ok and type(value) == "string" and value ~= "" then return value end
+    return nil
+end
+
+--- The device's own software version: "5.18.6 (4612440021)" on a Kindle,
+-- something like "U970.6.8.2534" on a PocketBook.
 function System.firmware()
+    if Platform.isPocketBook() then return inkviewText("GetSoftwareVersion") end
     local line = C.readFirstLine(P.prettyversion)
     return line and (line:gsub("^Kindle%s+", "")) or nil
 end
 
+function System.serial()
+    if Platform.isPocketBook() then return inkviewText("GetSerialNumber") end
+    return C.readFirstLine(P.usid)
+end
+
+--- The name of the Wi-Fi interface: the one KOReader uses when it knows, else the
+-- first of the usual names that exists.
+function System.wifiInterface()
+    if NetworkMgr.getNetworkInterfaceName then
+        local ok, name = pcall(NetworkMgr.getNetworkInterfaceName, NetworkMgr)
+        if ok and type(name) == "string" and name:match("^[%w_%-]+$") then return name end
+    end
+    for _i, name in ipairs({ "wlan0", "eth0" }) do
+        if C.exists("/sys/class/net/" .. name) then return name end
+    end
+    return "wlan0"
+end
+
 function System.ipAddress()
-    local out = C.popen("ifconfig wlan0")
+    local interface = System.wifiInterface()
+    local out = C.popen("ifconfig " .. interface)
     local ip = out:match("inet addr:(%d+%.%d+%.%d+%.%d+)") or out:match("inet (%d+%.%d+%.%d+%.%d+)")
     if not ip then
-        ip = C.popen("ip -4 addr show wlan0"):match("inet (%d+%.%d+%.%d+%.%d+)")
+        ip = C.popen("ip -4 addr show " .. interface):match("inet (%d+%.%d+%.%d+%.%d+)")
     end
     return ip
 end
 
 function System.macAddress()
-    return C.readFirstLine("/sys/class/net/wlan0/address")
+    return C.readFirstLine("/sys/class/net/" .. System.wifiInterface() .. "/address")
 end
 
 function System.uptime()
@@ -98,12 +157,15 @@ end
 
 --- Whether khome starts when the Kindle starts.
 function System.startsAtBoot()
+    if not Platform.has("boot") then return "not_installed" end
+    if Platform.isPocketBook() then return require("khome_pocketbook").startsAtBoot() end
     if not C.exists(P.conf) then return "not_installed" end
     if C.exists(P.kill_switch) then return "off" end
     return "on"
 end
 
 function System.setStartsAtBoot(on)
+    if Platform.isPocketBook() then return require("khome_pocketbook").setStartsAtBoot(on) end
     if not C.exists(P.conf) then return false end
     if on then
         os.execute("rm -rf " .. C.shellQuote(P.kill_switch))
@@ -130,17 +192,25 @@ function System.about()
         end
     end
 
-    local put = section(_("This Kindle"))
+    local put = section(Platform.text(_("This Kindle")))
     put(_("Model"), System.prettyModel(Device.model), true)
-    put(_("Serial number"), C.readFirstLine(P.usid), true)
+    put(_("Serial number"), System.serial(), true)
     put(_("Firmware"), System.firmware(), true)
 
     put = section(_("khome"))
     put(_("khome version"), Version.pretty(Version.current()), true)
     put(_("Reading engine"), T(_("KOReader %1"), Version.engine()), true)
-    local boot = System.startsAtBoot()
-    put(_("khome at boot"), boot == "on" and _("on") or boot == "off" and _("off") or _("not installed"), true)
-    put(_("Running in place of the Kindle UI"), C.iskhomeSession() and _("yes") or _("no"), true)
+    if Platform.isPocketBook() then
+        local boot = System.startsAtBoot()
+        if boot ~= "not_installed" then
+            put(_("Starts with the PocketBook"), boot == "on" and _("yes") or _("no"), true)
+            put(_("Running as the home screen"), require("khome_pocketbook").isHomeScreen() and _("yes") or _("no"), true)
+        end
+    elseif Platform.has("boot") then
+        local boot = System.startsAtBoot()
+        put(_("khome at boot"), boot == "on" and _("on") or boot == "off" and _("off") or _("not installed"), true)
+        put(_("Running in place of the Kindle UI"), C.iskhomeSession() and _("yes") or _("no"), true)
+    end
 
     put = section(_("Battery and storage"))
     put(_("Battery"), System.battery())
@@ -171,7 +241,7 @@ local function ctl(args)
 end
 
 function System.canManageAmazonUpdates()
-    return C.exists(P.khomectl) and C.iskhomeSession()
+    return Platform.has("vendor_updates") and C.exists(P.khomectl) and C.iskhomeSession()
 end
 
 --- cb(state, by_khome): state is "allowed", "blocked" or "unknown".
@@ -203,7 +273,7 @@ end
 
 --- Close khome and open Recovery. Returns true when that is now happening.
 function System.openRecovery()
-    if not (C.iskhomeSession() and Device.khomeRequest and Device:khomeRequest("recovery")) then
+    if not (Platform.has("recovery") and C.iskhomeSession() and Device.khomeRequest and Device:khomeRequest("recovery")) then
         return false, _("Recovery opens on a Kindle running khome.")
     end
     UIManager:broadcastEvent(Event:new("Close"))
@@ -212,8 +282,13 @@ function System.openRecovery()
     return true
 end
 
---- Close khome and show the Kindle's own interface (until the next restart).
+--- Close khome and show the device's own interface (until the next restart).
 function System.showKindleScreen(ui)
+    -- As a PocketBook's home screen, closing is not enough: the launcher is told to
+    -- hand over to the PocketBook's own.
+    if Platform.isPocketBook() and Device.khomeRequest then
+        Device:khomeRequest("stock")
+    end
     ui:handleEvent(Event:new("Exit"))
     return true
 end

@@ -1,5 +1,5 @@
 local _ = require("gettext")
 return {
-    fullname = _("Kindle (khome)"),
-    description = _([[Kindle settings inside KOReader: Wi-Fi, device info (model, serial, firmware, battery, storage), apps from KPM, terminal, power, and khome options.]]),
+    fullname = _("khome: this device"),
+    description = _([[Wi-Fi, device details (model, serial number, battery, storage), sending books over Wi-Fi, power, and khome's own updates.]]),
 }

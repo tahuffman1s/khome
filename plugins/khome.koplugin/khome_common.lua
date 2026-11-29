@@ -4,6 +4,7 @@ shell commands in the background without freezing KOReader.
 --]]
 
 local InfoMessage = require("ui/widget/infomessage")
+local Platform = require("khome_platform")
 local TextViewer = require("ui/widget/textviewer")
 local UIManager = require("ui/uimanager")
 local lfs = require("libs/libkoreader-lfs")
@@ -15,11 +16,13 @@ local env = os.getenv
 
 local C = {}
 
--- Paths can be overridden with environment variables for testing off-device.
+-- Where things are depends on the device (khome_platform); every path can also be
+-- overridden with an environment variable for testing off-device.
+local device_paths = Platform.paths()
 C.paths = {
-    us            = env("KHOME_US") or "/mnt/us",
-    var_tmp       = env("KHOME_VAR_TMP") or "/var/tmp",
-    var_local     = env("KHOME_VAR_LOCAL") or "/var/local",
+    us            = env("KHOME_US") or device_paths.us,
+    var_tmp       = env("KHOME_VAR_TMP") or device_paths.var_tmp,
+    var_local     = env("KHOME_VAR_LOCAL") or device_paths.var_local,
     etc_upstart   = env("KHOME_ETC_UPSTART") or "/etc/upstart",
     kpm           = env("KHOME_KPM") or "/var/local/kmc/bin/kpm",
     usid          = env("KHOME_USID") or "/proc/usid",

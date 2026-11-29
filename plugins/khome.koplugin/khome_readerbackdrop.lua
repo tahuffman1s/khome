@@ -270,7 +270,7 @@ end
 
 --- How to get a key, in plain words.
 function RB.keyHelp()
-    return T(_("Reader Backdrop is a free gallery of sleep-screen pictures, made by its community. To browse it here you need your own key:\n\n1. On a phone or computer, make a free account at %1.\n2. Open your profile, then Settings, and copy the API key.\n3. Type it here. Or save it in a text file named readerbackdrop.key, copy that file to the Kindle, and choose \"Read the key from a file\"."), RB.SITE)
+    return T(require("khome_platform").text(_("Reader Backdrop is a free gallery of sleep-screen pictures, made by its community. To browse it here you need your own key:\n\n1. On a phone or computer, make a free account at %1.\n2. Open your profile, then Settings, and copy the API key.\n3. Type it here. Or save it in a text file named readerbackdrop.key, copy that file to the Kindle, and choose \"Read the key from a file\".")), RB.SITE)
 end
 
 return RB

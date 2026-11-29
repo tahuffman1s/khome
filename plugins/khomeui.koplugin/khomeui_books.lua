@@ -39,6 +39,8 @@ Books.SYSTEM_FOLDERS = {
     [".active_content_sandbox"] = true, fonts = true, linkfonts = true, linkss = true,
     libkh = true, mrpackages = true, usbnet = true, screensavers = true, kpm = true,
     ["lost+found"] = true, jobman = true, kterm = true, kual = true,
+    -- On a PocketBook: its apps (khome among them) and the backups khome makes.
+    applications = true, ["khome-backups"] = true,
 }
 
 --- Should a folder be left out? `depth` is 1 for folders directly in the library folder.
@@ -835,7 +837,8 @@ function Library:finishScan(scanner)
     local d = deps()
     self.books = scanner.books
     self.folders = scanner.folders
-    self.kindle_store = scanner.kindle_store or 0
+    -- Books from the Kindle Store are only worth a mention on a Kindle.
+    self.kindle_store = d.Kit.deviceHas("kindle_store") and scanner.kindle_store or 0
     self.by_file = {}
     local missing = {}
     for _i, book in ipairs(self.books) do

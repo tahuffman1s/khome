@@ -19,6 +19,11 @@ SIZES AND TEXT
     Kit.twelveHour() / Kit.setTwelveHour(on)   read / change that choice (every clock follows)
     Kit.logo(size)              the khome logo; Kit.logoRow{ text = } puts it in a list, centred
 
+THE DEVICE (khome runs on Kindles and PocketBooks; the khome plugin knows which)
+    Kit.deviceText(_("Restart the Kindle"))   the sentence with the device's own name in it
+    Kit.deviceHas("recovery")   can khome do this here? (features: khome_platform.lua)
+    Kit.deviceIs("pocketbook")
+
 PAGES (a full screen with a big Back button; the shell keeps them on a stack)
     local page = Kit.Page:new{
         title = _("Display"),
@@ -163,6 +168,37 @@ local Kit = {
 }
 
 local BLACK, WHITE = Blitbuffer.COLOR_BLACK, Blitbuffer.COLOR_WHITE
+
+-- ----------------------------------------------------------------------------
+-- The device
+
+-- khome_platform belongs to the khome plugin, whose folder is on the path only once
+-- every plugin has loaded: ask for it when it is needed. Without that plugin khome
+-- behaves as on a Kindle with nothing installed.
+local function platform()
+    local ok, Platform = pcall(require, "khome_platform")
+    return ok and Platform or nil
+end
+
+--- A sentence written for a Kindle, with the name of the device in hand in it.
+function Kit.deviceText(text)
+    local Platform = platform()
+    return Platform and Platform.text(text) or text
+end
+
+--- Can khome do this on the device in hand? (See FEATURES in khome_platform.lua.)
+function Kit.deviceHas(feature)
+    local Platform = platform()
+    -- Without the khome plugin: as on a Kindle with nothing installed.
+    if not Platform then return feature ~= "staged_updates" and feature ~= "firewall" end
+    return Platform.has(feature)
+end
+
+--- Is the device in hand a "kindle", a "pocketbook" or "other"?
+function Kit.deviceIs(id)
+    local Platform = platform()
+    return (Platform and Platform.id() or "other") == id
+end
 
 -- ----------------------------------------------------------------------------
 -- Sizes and text

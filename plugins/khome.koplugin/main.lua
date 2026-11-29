@@ -26,12 +26,15 @@ local _ = require("gettext")
 
 local C = require("khome_common")
 local KPM = require("khome_kpm")
+local Platform = require("khome_platform")
 local System = require("khome_system")
 local Time = require("khome_time")
 local Updates = require("khome_updates")
 local Version = require("khome_version")
 
 local P = C.paths
+-- khome's strings say "Kindle"; D() puts in the name of the device in hand.
+local D = Platform.text
 
 local khome = WidgetContainer:extend{
     name = "khome",
@@ -41,17 +44,21 @@ local khome = WidgetContainer:extend{
 function khome:init()
     self:onDispatcherRegisterActions()
     self.ui.menu:registerToMainMenu(self)
+    -- On a PocketBook, the first tap or button press proves this start was usable.
+    if Platform.isPocketBook() and C.iskhomeSession() then
+        require("khome_pocketbook").watchForUse(Device.input)
+    end
 end
 
 function khome:onDispatcherRegisterActions()
     Dispatcher:registerAction("khome_info", {
-        category = "none", event = "khomeShowInfo", title = _("Kindle info"), device = true,
+        category = "none", event = "khomeShowInfo", title = D(_("Kindle info")), device = true,
     })
     Dispatcher:registerAction("khome_wifi_networks", {
         category = "none", event = "khomeWifiNetworks", title = _("Choose Wi-Fi network"), device = true,
     })
     Dispatcher:registerAction("khome_panel", {
-        category = "none", event = "khomeShowPanel", title = _("Kindle quick panel"), device = true,
+        category = "none", event = "khomeShowPanel", title = D(_("Kindle quick panel")), device = true,
     })
     Dispatcher:registerAction("khome_wifi_transfer", {
         category = "none", event = "khomeWifiTransfer", title = _("Send books over Wi-Fi"), device = true,
@@ -104,10 +111,10 @@ function khome:showPanel()
                     if wifi_on then NetworkMgr:toggleWifiOff(nil, true) else NetworkMgr:toggleWifiOn(nil, false, true) end
                 end),
             },
-            { text = _("Choose network"), enabled = Device:hasWifiToggle(), callback = act(function() self:chooseNetwork() end) },
+            { text = _("Choose network"), enabled = Device:hasWifiToggle() and Platform.has("network_list"), callback = act(function() self:chooseNetwork() end) },
         },
         {
-            { text = _("Kindle info"), callback = act(function() self:showInfo() end) },
+            { text = D(_("Kindle info")), callback = act(function() self:showInfo() end) },
             {
                 text = _("Terminal"),
                 enabled = self.ui.inkterm ~= nil,
@@ -119,10 +126,10 @@ function khome:showPanel()
             { text = _("Power off"), enabled = Device:canPowerOff(), callback = act(function() UIManager:askForPowerOff() end) },
         },
         {
-            { text = _("Exit to the Kindle UI"), callback = act(function() self:exitToKindleUI() end) },
+            { text = D(_("Exit to the Kindle UI")), callback = act(function() self:exitToKindleUI() end) },
         },
     }
-    dialog = ButtonDialog:new{ title = _("Kindle"), buttons = buttons }
+    dialog = ButtonDialog:new{ title = D(_("Kindle")), buttons = buttons }
     UIManager:show(dialog)
 end
 
@@ -148,7 +155,7 @@ function khome:showInfo()
         if #kv > 0 then kv[#kv].separator = true end
     end
     UIManager:show(KeyValuePage:new{
-        title = _("Kindle info"),
+        title = D(_("Kindle info")),
         kv_pairs = kv,
     })
 end
@@ -157,7 +164,7 @@ end
 -- Wi-Fi
 
 function khome:chooseNetwork()
-    if not Device:hasWifiToggle() then return end
+    if not (Device:hasWifiToggle() and Platform.has("network_list")) then return end
     if NetworkMgr:isWifiOn() then
         NetworkMgr.wifi_toggle_long_press = true -- ask for the list even when connected
         NetworkMgr:reconnectOrShowNetworkMenu(nil, true)
@@ -170,6 +177,13 @@ function khome:wifiMenu()
     local items = {}
     if Device:hasWifiToggle() then
         table.insert(items, NetworkMgr:getWifiToggleMenuTable())
+    end
+    if not Platform.has("network_list") then
+        -- The device's own system chooses the network.
+        table.insert(items, NetworkMgr:getInfoMenuTable())
+        return { text = _("Wi-Fi"), sub_item_table = items }
+    end
+    if Device:hasWifiToggle() then
         table.insert(items, {
             text = _("Choose network…"),
             keep_menu_open = true,
@@ -194,7 +208,7 @@ end
 -- Exiting / handing off to the Kindle UI
 
 function khome:exitToKindleUI()
-    self.ui:handleEvent(Event:new("Exit"))
+    System.showKindleScreen(self.ui)
 end
 
 -- Open a KPM app that needs the Kindle UI. Under khome the supervisor
@@ -379,6 +393,27 @@ end
 -- khome settings
 
 function khome:homeItems()
+    if not Platform.has("recovery") then
+        -- No supervisor and no Recovery here; the switch for starting with the device
+        -- is in Settings.
+        return {
+            {
+                text_func = function()
+                    return Updates.available() and _("Updates (one is ready)") or _("Updates")
+                end,
+                keep_menu_open = true,
+                callback = function() self:showUpdates() end,
+                help_text = _("Checks for a newer khome and installs it. Your books and settings stay."),
+            },
+            {
+                text = _("View log"),
+                keep_menu_open = true,
+                callback = function()
+                    C.showText(_("khome log"), System.logLines(200))
+                end,
+            },
+        }
+    end
     return {
         {
             text = _("Start khome at boot"),
@@ -466,7 +501,7 @@ end
 function khome:onNetworkConnected()
     Updates.backgroundCheck()
     -- ...and put the clock right (nothing else does, without the Kindle's interface).
-    Time.maybeSync()
+    if Platform.has("own_clock") then Time.maybeSync() end
 end
 
 -- --------------------------------------------------------------------------
@@ -480,7 +515,7 @@ function khome:powerItems()
             callback = function() UIManager:suspend() end,
         },
         {
-            text = _("Restart the Kindle"),
+            text = D(_("Restart the Kindle")),
             enabled_func = function() return Device:canReboot() end,
             callback = function() UIManager:askForReboot() end,
         },
@@ -491,10 +526,10 @@ function khome:powerItems()
             separator = true,
         },
         {
-            text = _("Exit to the Kindle UI"),
+            text = D(_("Exit to the Kindle UI")),
             callback = function()
                 UIManager:show(ConfirmBox:new{
-                    text = _("Close khome and go to the Kindle UI?"),
+                    text = D(_("Close khome and go to the Kindle UI?")),
                     ok_text = _("Exit"),
                     ok_callback = function() self:exitToKindleUI() end,
                 })
@@ -506,40 +541,43 @@ end
 -- --------------------------------------------------------------------------
 
 function khome:addToMainMenu(menu_items)
-    menu_items.khome_kindle = {
-        text = _("Kindle"),
-        sorting_hint = "setting",
-        sub_item_table = {
-            self:wifiMenu(),
-            {
-                text = _("Kindle info"),
-                keep_menu_open = true,
-                callback = function() self:showInfo() end,
-                separator = true,
-            },
-            {
-                text = _("Apps (KPM)"),
-                sub_item_table_func = function() return self:appsItems() end,
-            },
-            {
-                text = _("Terminal"),
-                sub_item_table_func = function() return self:terminalItems() end,
-                separator = true,
-            },
-            {
-                text = _("khome"),
-                sub_item_table_func = function() return self:homeItems() end,
-            },
-            {
-                text = _("Power"),
-                sub_item_table_func = function() return self:powerItems() end,
-            },
-            {
-                text = _("Send books over Wi-Fi"),
-                help_text = _("Shows a code to scan with your phone, or an address to type on a computer, to send books to this Kindle without a cable."),
-                callback = function() self:showWifiTransfer() end,
-            },
+    local items = {
+        self:wifiMenu(),
+        {
+            text = D(_("Kindle info")),
+            keep_menu_open = true,
+            callback = function() self:showInfo() end,
+            separator = true,
         },
+    }
+    if Platform.has("kpm") then
+        table.insert(items, {
+            text = _("Apps (KPM)"),
+            sub_item_table_func = function() return self:appsItems() end,
+        })
+    end
+    table.insert(items, {
+        text = _("Terminal"),
+        sub_item_table_func = function() return self:terminalItems() end,
+        separator = true,
+    })
+    table.insert(items, {
+        text = _("khome"),
+        sub_item_table_func = function() return self:homeItems() end,
+    })
+    table.insert(items, {
+        text = _("Power"),
+        sub_item_table_func = function() return self:powerItems() end,
+    })
+    table.insert(items, {
+        text = _("Send books over Wi-Fi"),
+        help_text = D(_("Shows a code to scan with your phone, or an address to type on a computer, to send books to this Kindle without a cable.")),
+        callback = function() self:showWifiTransfer() end,
+    })
+    menu_items.khome_kindle = {
+        text = D(_("Kindle")),
+        sorting_hint = "setting",
+        sub_item_table = items,
     }
 end
 

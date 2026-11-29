@@ -64,6 +64,8 @@ FirstRun.ZONES = {
 
 --- Applies a saved time zone to this program. Returns the TZ value set, or nil.
 function FirstRun.applyZone(minutes)
+    -- Where the device's own system keeps the zone, it is left alone.
+    if not Kit.deviceHas("own_clock") then return nil end
     if minutes == nil then minutes = G_reader_settings:readSetting("khome_utc_offset") end
     if type(minutes) ~= "number" then return nil end
     local tz = FirstRun.posixZone(minutes)
@@ -155,7 +157,10 @@ function builders.wifi(wizard, index)
             local rows = {
                 Kit.textRow(_("Wi-Fi is for getting books and updates. Reading works without it.")),
             }
-            if Device:hasWifiToggle() then
+            if Device:hasWifiToggle() and not Kit.deviceHas("network_list") then
+                table.insert(rows, Quick.wifiRow(wizard.shell))
+                table.insert(rows, Kit.textRow(Kit.deviceText(_("Turning Wi-Fi on joins a network the Kindle already knows. To join a new one, use the Kindle's own Wi-Fi settings."))))
+            elseif Device:hasWifiToggle() then
                 local NetworkMgr = require("ui/network/manager")
                 table.insert(rows, Quick.wifiRow(wizard.shell))
                 table.insert(rows, Kit.row{
@@ -186,10 +191,29 @@ function builders.timezone(wizard, index)
     for _i, zone in ipairs(FirstRun.ZONES) do
         table.insert(items, { T("%1  ·  %2", FirstRun.zoneLabel(zone[1]), zone[2]), zone[1] })
     end
+    -- Where the device's own system keeps the time and the zone, only the way the
+    -- time is written is left to ask.
+    local own_clock = Kit.deviceHas("own_clock")
     return Kit.Page:new{
-        title = stepTitle(index, _("Time zone")),
+        title = stepTitle(index, own_clock and _("Time zone") or _("Clock")),
         footer = footer(wizard, index),
         rows = function(page)
+            if not own_clock then
+                return {
+                    Kit.textRow(_("How should khome show the time?")),
+                    Kit.toggleRow{
+                        title = _("12-hour clock"),
+                        subtitle = _("Shows 3:45 PM instead of 15:45."),
+                        checked_func = Kit.twelveHour,
+                        on_change = function(on)
+                            Kit.setTwelveHour(on)
+                            page:update()
+                        end,
+                    },
+                    Kit.row{ title = _("The time now"), value = function() return Kit.timeText() end },
+                    Kit.textRow(Kit.deviceText(_("The time and the time zone are set in the Kindle's own settings."))),
+                }
+            end
             return {
                 Kit.textRow(_("Pick where you are, so the clock is right.")),
                 Kit.choiceRow{
@@ -245,7 +269,10 @@ function builders.textsize(wizard, index)
     }
 end
 
-local TOUR = {
+-- The three tour screens. Built when shown: two lines depend on the device.
+local function tour(id)
+    local pocketbook = Kit.deviceIs("pocketbook")
+    local TOUR = {
     tour1 = {
         title = _("Finding your way"),
         lines = {
@@ -259,27 +286,32 @@ local TOUR = {
         lines = {
             _("Store has free libraries of books you can keep."),
             _("To send your own books from a phone, open Send books over Wi-Fi and scan the code."),
-            _("Or plug the Kindle into a computer and copy books into its documents folder."),
+            pocketbook and _("Or plug the PocketBook into a computer and copy books onto it.")
+                or _("Or plug the Kindle into a computer and copy books into its documents folder."),
         },
     },
     tour3 = {
         title = _("If something goes wrong"),
         lines = {
             _("Tap the bar at the top for light, Wi-Fi and sleep."),
-            _("If khome ever stops working, press the power button five times quickly. A simple menu called Recovery opens and can fix or remove khome."),
+            pocketbook and _("If khome ever stops working, it closes and the PocketBook's own screen comes back. Open khome again from the apps there.")
+                or _("If khome ever stops working, press the power button five times quickly. A simple menu called Recovery opens and can fix or remove khome."),
             _("That's all. Enjoy your books."),
         },
     },
-}
+    }
+    return TOUR[id]
+end
 
-for id, tour in pairs(TOUR) do
+for _i, id in ipairs({ "tour1", "tour2", "tour3" }) do
     builders[id] = function(wizard, index)
+        local screen = tour(id)
         return Kit.Page:new{
-            title = stepTitle(index, tour.title),
+            title = stepTitle(index, screen.title),
             footer = footer(wizard, index),
             rows = function()
                 local rows = {}
-                for _i, line in ipairs(tour.lines) do table.insert(rows, Kit.textRow(line)) end
+                for _j, line in ipairs(screen.lines) do table.insert(rows, Kit.textRow(line)) end
                 return rows
             end,
         }

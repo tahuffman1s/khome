@@ -30,6 +30,20 @@ describe("khome system", function()
         assert.is_nil(System.prettyModel(nil))
     end)
 
+    it("knows PocketBooks by the names on their boxes", function()
+        assert.are.equal("PocketBook InkPad Lite", System.prettyModel("PB970"))
+        assert.are.equal("PocketBook Era", System.prettyModel("PB700"))
+        assert.are.equal("PocketBook Verse Pro Color", System.prettyModel("PBVerseProColor"))
+        -- One KOReader has no name for yet: its number is better than nothing.
+        assert.are.equal("PocketBook 999", System.prettyModel("PB999"))
+    end)
+
+    it("asks the PocketBook's own system only on a PocketBook", function()
+        -- Here (the emulator) there is none to ask: the Kindle's files are looked for instead.
+        assert.is_nil(System.firmware())
+        assert.is_string(System.wifiInterface())
+    end)
+
     it("describes the device in sections, off a Kindle too", function()
         local sections = System.about()
         assert.is_true(#sections >= 3)

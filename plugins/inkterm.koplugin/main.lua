@@ -63,7 +63,11 @@ function InkTerm:open()
     if open_screen then return open_screen end
     local screen
     screen = InkTermScreen:new{
-        session_opts = { is_kindle = Device:isKindle() },
+        session_opts = {
+            is_kindle = Device:isKindle(),
+            -- A PocketBook's programs have no home folder of their own: start in its storage.
+            home = Device:isPocketBook() and Device.home_dir or nil,
+        },
         on_close = function()
             if open_screen == screen then open_screen = nil end
         end,

@@ -42,6 +42,7 @@ local _ = require("gettext")
 local N_ = _.ngettext
 local Screen = Device.screen
 
+local Platform = require("khome_platform")
 local Transfer = require("khome_transfer")
 
 local TransferScreen = InputContainer:extend{
@@ -151,7 +152,7 @@ function TransferScreen:currentView()
     if self.problem == "offline" then
         return {
             mode = "message",
-            text = _("Wi-Fi is off. Turn it on to send books to this Kindle."),
+            text = Platform.text(_("Wi-Fi is off. Turn it on to send books to this Kindle.")),
             button_text = _("Turn on Wi-Fi"),
             button_callback = function() self:turnOnWifi() end,
         }
@@ -177,7 +178,7 @@ function TransferScreen:currentView()
     end
     return {
         mode = "ready",
-        instruction = _("Scan this code with your phone, or type the address into a web browser on a computer. Both must be on the same Wi-Fi as this Kindle."),
+        instruction = Platform.text(_("Scan this code with your phone, or type the address into a web browser on a computer. Both must be on the same Wi-Fi as this Kindle.")),
         url = self.service.url,
         address = self.service.address,
         code_text = T(_("Code: %1"), self.service.code),

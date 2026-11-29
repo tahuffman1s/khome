@@ -159,13 +159,13 @@ function Sleep.keyPage(on_ready)
                 },
                 Kit.row{
                     title = _("Read the key from a file"),
-                    subtitle = _("Looks for readerbackdrop.key on the Kindle, takes the key, and deletes the file."),
+                    subtitle = Kit.deviceText(_("Looks for readerbackdrop.key on the Kindle, takes the key, and deletes the file.")),
                     chevron = true,
                     on_tap = function()
                         if RB.importKeyFile() then
                             ready()
                         else
-                            Kit.error(_("No key file was found."), _("Save the key in a text file named readerbackdrop.key and copy it to the Kindle."))
+                            Kit.error(_("No key file was found."), Kit.deviceText(_("Save the key in a text file named readerbackdrop.key and copy it to the Kindle.")))
                         end
                     end,
                 },
@@ -215,7 +215,7 @@ function Sleep.picturePage(item, on_used)
                             Pics.use()
                             Kit.pop()
                             Kit.message(first
-                                and _("Added. Your pictures now show while the Kindle sleeps, a different one each time.")
+                                and Kit.deviceText(_("Added. Your pictures now show while the Kindle sleeps, a different one each time."))
                                 or _("Added to your sleep-screen pictures."))
                             if on_used then on_used() end
                         end)
@@ -282,7 +282,7 @@ function Sleep.browsePage()
             on_tap = function()
                 local RB = mod("khome_readerbackdrop")
                 Kit.confirm{
-                    text = _("Forget the Reader Backdrop key on this Kindle?"),
+                    text = Kit.deviceText(_("Forget the Reader Backdrop key on this Kindle?")),
                     ok_text = _("Forget it"),
                     on_ok = function()
                         if RB then RB.clearKey() end

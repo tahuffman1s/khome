@@ -203,7 +203,16 @@ function builders.timezone(wizard, index)
                         page:update()
                     end,
                 },
-                Kit.row{ title = _("The time now"), value = function() return os.date("%H:%M") end },
+                Kit.toggleRow{
+                    title = _("12-hour clock"),
+                    subtitle = _("Shows 3:45 PM instead of 15:45."),
+                    checked_func = Kit.twelveHour,
+                    on_change = function(on)
+                        Kit.setTwelveHour(on)
+                        page:update()
+                    end,
+                },
+                Kit.row{ title = _("The time now"), value = function() return Kit.timeText() end },
             }
         end,
     }

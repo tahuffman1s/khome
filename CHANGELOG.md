@@ -3,6 +3,14 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
+## Unreleased
+
+- The first start asks whether you want the time as 3:45 PM or 15:45, on the same step
+  as the time zone. (The choice was already in Settings, Display, as "12-hour clock".)
+- Every time khome shows now follows that choice: "The time now" during the first
+  start, the message after "Set the time now", and the list of backups always used the
+  24-hour form before. Changing it also updates the clock inside an open book at once.
+
 ## 0.1.1 (2026-11-29)
 
 khome has now run on one real Kindle, a Paperwhite 11th generation; both changes below

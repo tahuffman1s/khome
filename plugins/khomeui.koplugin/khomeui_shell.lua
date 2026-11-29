@@ -45,7 +45,6 @@ local TopContainer = require("ui/widget/container/topcontainer")
 local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
-local datetime = require("datetime")
 local logger = require("logger")
 local _ = require("gettext")
 local Screen = Device.screen
@@ -184,7 +183,7 @@ function ShellWidget:statusParts()
 end
 
 function ShellWidget:timeText()
-    return datetime.secondsToHour(os.time(), G_reader_settings:isTrue("twelve_hour_clock"))
+    return Kit.timeText()
 end
 
 function ShellWidget:buildStatusBar(width)

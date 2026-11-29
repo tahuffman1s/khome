@@ -79,6 +79,54 @@ describe("khome interface logic", function()
         end)
     end)
 
+    describe("clock", function()
+        local afternoon = os.time({ year = 2026, month = 11, day = 29, hour = 15, min = 45 })
+        local morning = os.time({ year = 2026, month = 11, day = 29, hour = 9, min = 5 })
+
+        after_each(function() G_reader_settings:delSetting("twelve_hour_clock") end)
+
+        it("shows 24-hour time until the reader asks for AM and PM", function()
+            assert.is_false(Kit.twelveHour())
+            assert.are.equal("15:45", Kit.timeText(afternoon))
+            assert.are.equal("09:05", Kit.timeText(morning))
+        end)
+
+        it("shows AM and PM once chosen, and goes back", function()
+            Kit.setTwelveHour(true)
+            assert.is_true(Kit.twelveHour())
+            assert.are.equal("3:45 PM", Kit.timeText(afternoon))
+            assert.are.equal("9:05 AM", Kit.timeText(morning))
+            Kit.setTwelveHour(false)
+            assert.are.equal("15:45", Kit.timeText(afternoon))
+        end)
+
+        it("tells every clock on screen when the choice changes", function()
+            local UIManager = require("ui/uimanager")
+            local seen = {}
+            local broadcast = UIManager.broadcastEvent
+            UIManager.broadcastEvent = function(_self, event) table.insert(seen, event.handler) end
+            Kit.setTwelveHour(true)
+            UIManager.broadcastEvent = broadcast
+            assert.are.same({ "onTimeFormatChanged" }, seen)
+        end)
+
+        it("names backups with the same clock", function()
+            assert.are.equal("2026-11-29  15:45", Settings.backupTitle(afternoon))
+            Kit.setTwelveHour(true)
+            assert.are.equal("2026-11-29  3:45 PM", Settings.backupTitle(afternoon))
+        end)
+
+        it("leaves no 24-hour-only time in khome's screens", function()
+            for _, name in ipairs({ "khomeui_shell", "khomeui_settings", "khomeui_firstrun", "khomeui_home",
+                                    "khomeui_quick", "khomeui_reader", "khomeui_apps", "khomeui_library" }) do
+                local f = assert(io.open("plugins/khomeui.koplugin/" .. name .. ".lua", "r"))
+                local source = f:read("*a")
+                f:close()
+                assert.is_nil(source:find("%H:%M", 1, true), name .. " formats a time by itself")
+            end
+        end)
+    end)
+
     describe("first start", function()
         local function env(values) return function(name) return values[name] end end
 

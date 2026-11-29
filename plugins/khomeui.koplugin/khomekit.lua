@@ -15,6 +15,8 @@ SIZES AND TEXT
     Kit.scale() / Kit.setScale(n)   read / change the size of the whole interface
     Kit.text(text, role, { width=, wrap=true, max_lines=, align="center", bold= })
     Kit.icon(name, size)        an icon from resources/khome/icons or KOReader's own
+    Kit.timeText([seconds])     a time of day the way the reader chose: "3:45 PM" or "15:45"
+    Kit.twelveHour() / Kit.setTwelveHour(on)   read / change that choice (every clock follows)
     Kit.logo(size)              the khome logo; Kit.logoRow{ text = } puts it in a list, centred
 
 PAGES (a full screen with a big Back button; the shell keeps them on a stack)
@@ -139,6 +141,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
+local datetime = require("datetime")
 local lfs = require("libs/libkoreader-lfs")
 local logger = require("logger")
 local time = require("ui/time")
@@ -247,6 +250,23 @@ end
 local icon_paths = {}
 
 --- An icon by name: khome's own (resources/khome/icons) first, then KOReader's.
+--- Does the reader want times with AM and PM?
+function Kit.twelveHour()
+    return G_reader_settings:isTrue("twelve_hour_clock")
+end
+
+--- Choose between "3:45 PM" (true) and "15:45". Every clock on screen follows at once,
+--- the ones inside a book too.
+function Kit.setTwelveHour(on)
+    G_reader_settings:saveSetting("twelve_hour_clock", on and true or false)
+    UIManager:broadcastEvent(Event:new("TimeFormatChanged"))
+end
+
+--- A time of day (now, unless given) the way the reader chose to see it.
+function Kit.timeText(seconds)
+    return datetime.secondsToHour(seconds or os.time(), Kit.twelveHour())
+end
+
 function Kit.icon(name, size, opts)
     size = size or floor(Kit.touch_size() * 0.45)
     local args = { width = size, height = size, alpha = false }

@@ -146,7 +146,7 @@ function Settings.displayPage(shell)
                             busy:close()
                             shell:updateStatus()
                             if ok then
-                                Kit.message(T(_("The time is now %1."), os.date("%H:%M")))
+                                Kit.message(T(_("The time is now %1."), Kit.timeText()))
                             else
                                 Kit.error(_("The time couldn't be fetched."), _("Check Wi-Fi and try again."))
                             end
@@ -160,11 +160,8 @@ function Settings.displayPage(shell)
             table.insert(rows, Kit.toggleRow{
                 title = _("12-hour clock"),
                 subtitle = _("Shows 3:45 PM instead of 15:45."),
-                checked_func = function() return G_reader_settings:isTrue("twelve_hour_clock") end,
-                on_change = function(on)
-                    G_reader_settings:saveSetting("twelve_hour_clock", on)
-                    shell:updateStatus()
-                end,
+                checked_func = Kit.twelveHour,
+                on_change = function(on) Kit.setTwelveHour(on) end,
             })
             return rows
         end,
@@ -558,6 +555,11 @@ end
 -- ----------------------------------------------------------------------------
 -- Backup and restore
 
+--- What a backup is called in the list: the day and time it was made.
+function Settings.backupTitle(seconds)
+    return os.date("%Y-%m-%d", seconds) .. "  " .. Kit.timeText(seconds)
+end
+
 function Settings.backupPage()
     return Kit.Page:new{
         title = _("Backup and restore"),
@@ -592,7 +594,7 @@ function Settings.backupPage()
             end
             for _i, backup in ipairs(backups) do
                 table.insert(rows, Kit.row{
-                    title = os.date("%Y-%m-%d %H:%M", backup.time),
+                    title = Settings.backupTitle(backup.time),
                     subtitle = _("Replaces your current settings with this backup."),
                     value = util.getFriendlySize(backup.size),
                     chevron = true,

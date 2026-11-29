@@ -158,6 +158,71 @@ Wi-Fi transfer:
       is gone. Books are untouched.
 - [ ] Uninstall from Recovery does the same.
 
+## P. PocketBook
+
+Nothing here has been tried on a PocketBook. No root is needed for any of it. Keep a
+computer nearby for the first try of P3: the ways out are a file named `KHOME_OFF` at
+the top of the storage, deleting `system/bin/bookshelf.app`, and as a last resort the
+PocketBook's own "reset settings" (books are kept).
+
+**P1. As an app**
+
+- [ ] Copy `applications` and `system` from `khome-pocketbook-…zip`. **khome** is in the
+      apps, once. It starts; the welcome has a "Clock" step, not "Time zone".
+- [ ] Touch lands where the finger is; the page buttons turn pages; Home shows khome's Home.
+- [ ] Settings → About this PocketBook: the model is named properly ("PocketBook InkPad
+      Lite"), serial number and firmware are filled in.
+- [ ] Wi-Fi switch in Quick settings connects to a known network; the status bar follows.
+- [ ] The clock is right (it is the PocketBook's own time and zone).
+- [ ] Library finds books anywhere on the storage and on the SD card? (Note where it
+      doesn't.) Nothing from `applications` or `system` is listed.
+- [ ] Send books over Wi-Fi: the page opens from a phone, a book arrives. (Is there a
+      firewall? Note the result.)
+- [ ] Settings → Backup and restore: a backup is made and can be put back (needs the
+      device's `tar` with gzip).
+- [ ] Terminal: is it offered? If so, does a shell start? (Expected on most: not offered.)
+- [ ] Restart khome, Restart the PocketBook, Power off each do what they say.
+- [ ] Show the PocketBook's own screen: khome closes, the PocketBook's home is there.
+- [ ] Plug in the cable, choose the computer connection: khome closes cleanly, the
+      storage appears on the computer, and afterwards khome opens again from the apps.
+- [ ] Sleep and wake with the power button and the cover: khome is still there, and the
+      light is as it was.
+- [ ] "Open with KOReader" from the PocketBook's own library opens the book in khome.
+- [ ] Put a file named `KHOME_SAFE` on the storage: khome starts without add-ons, once.
+
+**P2. Updates**
+
+- [ ] Settings → Updates → Check for updates now gives an answer within a minute.
+- [ ] With an older build installed: Download, progress shows, "ready, restart?" appears,
+      Restart installs it ("Updating khome…" on screen), and the new version is shown.
+      Settings and books are untouched.
+- [ ] `ssh$`/file manager: does the device have `sha256sum`? (`khome.log` says when the
+      launcher had to rely on khome's own check.)
+
+**P3. Starting with the PocketBook** (the risky one)
+
+- [ ] Before turning it on: `system/bin/bookshelf.app` does not exist.
+- [ ] Turn on Start khome when the PocketBook starts, restart. khome is the first
+      screen. How long does the PocketBook's logo stay? Does its own home flash by?
+- [ ] **The Home button** works, and **plugging in the cable shows the computer
+      connection window**. (This proves the firmware started its services: the one
+      thing a home screen must get right.)
+- [ ] Choose the computer connection: what happens to khome, and what is on screen
+      when the cable is unplugged again? (Expected: the PocketBook's own home, or khome.)
+- [ ] Show the PocketBook's own screen: its home appears and stays until a restart;
+      after a restart khome is first again.
+- [ ] Restart khome (Settings) brings khome back, not the PocketBook's home.
+- [ ] Sleep, wake, power off and on: all as before.
+- [ ] `KHOME_OFF` on the storage, restart: the PocketBook's own home. Remove it: khome.
+- [ ] Rename `applications/koreader/luajit`, restart three times: the PocketBook's own
+      home comes back by itself (and at once: khome's files are missing). Put it back.
+- [ ] Hold power to force a restart three times without touching khome in between: the
+      fourth start is the PocketBook's own home. Open khome from the apps, tap
+      something, restart: khome is first again.
+- [ ] Turn the switch off, restart: `system/bin/bookshelf.app` is gone, the PocketBook
+      starts as it always did.
+- [ ] After a firmware update: does the switch survive? (Note it.)
+
 ## Results
 
 | Date | Model | Firmware | Build | Sections passed | Notes |

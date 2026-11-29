@@ -237,3 +237,102 @@ their output shown on screen. KPM is `/var/local/kmc/bin/kpm`, with its database
 to `/tmp/jobman` and runs `./jobman --recovery "<reason>"`, which khome's Recovery does
 too. Jobman blocks Amazon updates by renaming `/usr/bin/otaupd` and `/usr/bin/otav3`
 (*verified* from its source); khome does not do this itself yet.
+
+## PocketBook
+
+khome on a PocketBook is the same plugins on the same engine, with a different device
+side. **Nothing here has run on a PocketBook yet**; `DEVICE_TEST.md` section P is the
+list of what must be proven.
+
+```
+PocketBook's apps ── applications/khome.app            the launcher (KHOME=1)
+                       └─ reader.lua + plugins          in applications/koreader
+firmware, at boot ── system/bin/bookshelf.app           only if the owner turned it on:
+                       └─ exec khome.app --boot          a 3-line forwarder (KHOME_BOOT=1)
+                            ├─ reader.lua + plugins
+                            └─ exec /ebrmain/bin/bookshelf.app   the PocketBook's own home
+```
+
+| On the PocketBook | From | What |
+|---|---|---|
+| `applications/khome.app` | `platform/pocketbook/khome/khome.app` | The launcher: the one entry in the apps list. Runs from a copy in `/tmp`. |
+| `applications/koreader/` | this fork | Engine and plugins. Settings live here too (the storage is FAT). |
+| `applications/koreader/khome/boot-forwarder.sh`, `release.cfg` | `platform/pocketbook/khome/bookshelf.app`, `release.cfg` | The forwarder, kept here until asked for; the update channel. |
+| `applications/koreader/khome.log`, `khome.fails`, `khome.stock-once` | | Launcher log, count of unusable starts, "the PocketBook's home next time". |
+| `system/bin/koreader.app` | `platform/pocketbook/khome/system_koreader.app` | "Open with KOReader" from the PocketBook's library: forwards to the launcher. |
+| `system/bin/bookshelf.app` | copied by khome when the owner turns the switch on | The forwarder, in the firmware's slot. Never in a release zip. |
+
+What differs from a Kindle is in one table, `khome_platform.lua` (name, paths,
+features); screens ask `Platform.has(...)` / `Kit.deviceHas(...)` and reword their
+strings with `Platform.text` / `Kit.deviceText`. A PocketBook has no supervisor, no
+Recovery, no KPM or Jobman, no blocking of the maker's updates, keeps its own clock
+and zone, draws its own sleep screen, and gives khome no list of Wi-Fi networks
+(`NetConnect` joins a known one).
+
+### Facts
+
+*Verified* in PocketBook's SDK header (`inkview.h`, SDK 6.3.0, B288 branch):
+`USERBOOKSHELF` is `/mnt/ext1/system/bin/bookshelf.app` and `SYSTEMBOOKSHELF` is
+`/ebrmain/bin/bookshelf.app`; `MSG_START_SERVICES` is `0x600`; `iv_ipc_cmd(long, long)`;
+`GetSerialNumber()`, `GetSoftwareVersion()`, `GetDeviceModel()`.
+
+*Reported by others, on other models* (InkPad 3 fw 6.5 and InkPad 4 fw 6.8, by the
+author of the Washi home screen; EinkHome; KOReader issue #11742), **not checked here**:
+
+- The firmware's monitor runs the user's `bookshelf.app` instead of its own when the
+  file exists, and knows its home screen by that process.
+- The stock home screen sends `iv_ipc_cmd(0x600, 0)` once. Only then does the monitor
+  start `taskmgr.app`, which owns the Home button and the "connect to a computer"
+  window. A home screen that doesn't send it leaves both dead; the report says only
+  "reset settings" brought the device back (it deletes `system/` and empties
+  `applications/`; books stay).
+- When the home screen exits, the monitor starts it again.
+- Apps run as an unprivileged user; `/mnt/secure` is closed to them; the storage is
+  FAT, so nothing on it can be made private. On cable-in the running app gets
+  `EVT_BACKGROUND`, and `EVT_EXIT` if the owner picks the computer connection.
+- An unrooted app gets no PTY (KOReader issue #11394), so no terminal.
+
+*Unproven:* all of the above on an InkPad Lite (PB970, firmware 6.x), which nobody is
+known to have tried; what the monitor does when the home screen closes for a computer
+connection; whether a firmware update keeps `system/bin/bookshelf.app`; whether the
+device's busybox has `sha256sum` and a `tar` with gzip (backups need the latter).
+
+### Starting with the PocketBook, and never stranding
+
+Off unless the owner turns it on (Settings → Apps and tools). On: khome copies the
+forwarder into the slot and verifies the copy. The forwarder checks that the launcher
+is whole (last line, `sh -n`) and `exec`s it, so the launcher is the process the
+firmware started; the engine is its child, as in KOReader's own launcher.
+
+| Situation | What happens |
+|---|---|
+| khome asks ("Show the PocketBook's own screen") | The launcher becomes the PocketBook's home (`exec`), until the device restarts. The request is also kept on the storage, in case the firmware doesn't hand over at once. |
+| A start nobody could use | `khome.fails` goes up by one before every start as the home screen, and back to 0 at the first tap or button press (`khome_pocketbook.lua`): a khome that draws but can't be operated must not keep the device. |
+| Two of those in a row | The next start is without add-ons. |
+| Three in a row | The PocketBook's own home, at every start, until khome is opened as an app and used. |
+| The count can't be written, khome's files are gone, the launcher is damaged | The PocketBook's own home. |
+| A file `KHOME_OFF` on the storage | The PocketBook's own home. |
+| Someone else's home screen is in the slot | khome never replaces or removes it; the switch isn't offered. |
+| The storage goes away under khome (computer connection) | The launcher waits for it and starts khome again. |
+
+As the home screen, khome sends `MSG_START_SERVICES` itself, once per run of the
+device (`frontend/device/pocketbook/device.lua`, marked `khome:`).
+
+### Updates
+
+There is no shell updater: a PocketBook's own tools can't be counted on for HTTPS or
+unzip. `khome_selfupdate.lua` asks GitHub for the latest release with KOReader's
+network code (certificate and host name checked; redirects followed by hand, HTTPS
+only), downloads `khome-<build>-<tag>.zip` in a background process, checks size and
+sha256 against the published value, and only then leaves it as
+`ota/khome-update.zip` with the checksum beside it. At the next start the launcher
+checks the sum again when the device has `sha256sum`, refuses anything that isn't a
+khome package, has files outside `applications/` and `system/`, or brings a file for
+the firmware's own slots, unpacks with khome's `unpack`, and removes files the new
+version no longer ships. Upstream KOReader's updater is off on PocketBook too.
+
+### Credentials
+
+There is no private place on a PocketBook for an unrooted app, and khome stores no
+credentials there today: the Reader Backdrop key belongs to the sleep-screen section,
+which a PocketBook doesn't have, and no shop is connected.

@@ -7,6 +7,9 @@ jailbroken**. This guide does not cover jailbreaking.
 It takes about five minutes. Your books stay where they are, and Uninstall puts the
 Kindle back exactly as it was.
 
+**Have a PocketBook instead?** khome runs there too, without any jailbreak: see
+[On a PocketBook](#on-a-pocketbook) at the end.
+
 > **Early days.** khome has run on one Kindle so far, a Paperwhite 11th generation.
 > Other models are untested: read `DEVICE_TEST.md` first, and "Good to know" below
 > for the ways back to the Kindle's own interface. Pictures will be added later.
@@ -76,3 +79,54 @@ short tour. After that you are on khome's home screen.
 
 If your Kindle uses KUAL instead of Library items, the same actions are in KUAL's
 menu under **khome**.
+
+## On a PocketBook
+
+khome is an ordinary app on a PocketBook. Nothing has to be unlocked, nothing of the
+PocketBook's own software is changed, and its own home screen is always one step
+away.
+
+> **Untested.** khome has not run on a real PocketBook yet. It is built from the same
+> KOReader that runs on PocketBooks, and its PocketBook parts are tested off the device,
+> but the list in `DEVICE_TEST.md` (section P) has not been worked through on one.
+
+1. **Download** one file from the latest release:
+
+   | Your PocketBook | File |
+   |---|---|
+   | Almost all of them (InkPad Lite, InkPad 3 and 4, Era, Verse, Touch Lux, Touch HD, Color…) | `khome-pocketbook-…zip` |
+   | InkPad One, Verta | `khome-pocketbookhf-…zip` |
+
+2. **Copy it over.** Plug the PocketBook into a computer and choose the computer
+   connection when it asks. Unzip the file: inside are two folders, `applications` and
+   `system`. Copy both to the PocketBook, merging with the folders already there.
+   Eject and unplug.
+3. **Open khome.** It is in the PocketBook's apps, under the ones you added yourself.
+   The first start walks you through language, Wi-Fi, the clock and reading size.
+
+If KOReader was already on the PocketBook, khome uses its folder and keeps its
+settings. The old **KOReader** entry in the apps still works and opens the same
+reader without khome's screens; delete `applications/koreader.app` if you don't want
+two entries.
+
+### Starting khome with the PocketBook
+
+By default the PocketBook starts with its own home screen and khome is an app you
+open. To make khome the first screen instead, turn on **Settings → Apps and tools →
+Start khome when the PocketBook starts**, then restart the PocketBook.
+
+Ways back, from gentlest to most thorough. None of them loses a book.
+
+- Turn the same switch off, or use **Settings → Restart and power → Show the
+  PocketBook's own screen** (until the next restart).
+- If khome can't be used three times in a row, the PocketBook's own home screen comes
+  back by itself. Opening khome from the apps and using it arms it again.
+- From a computer: put an empty file named `KHOME_OFF` at the top of the PocketBook's
+  storage, or delete `system/bin/bookshelf.app`.
+- The PocketBook's own "reset settings" removes it as well.
+
+### Removing khome from a PocketBook
+
+Turn off **Start khome when the PocketBook starts** if it is on. Then, from a
+computer, delete `applications/khome.app`, the `applications/koreader` folder and
+`system/bin/koreader.app`. Your books are untouched.

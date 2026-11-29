@@ -6,6 +6,10 @@ apps and settings. This guide covers everything in it.
 > khome is new: it has run on one Kindle so far, a Paperwhite 11th generation. Screens
 > may still change.
 
+> **On a PocketBook** khome looks and works the same, and says "PocketBook" where this
+> guide says "Kindle". The few differences are listed in
+> [khome on a PocketBook](#khome-on-a-pocketbook) at the end.
+
 ## The basics
 
 - The **bar at the bottom** is always there: **Home · Library · Store · Apps · Settings**.
@@ -196,3 +200,28 @@ Kindle's own screen, or uninstall khome. Recovery also opens by itself if khome 
 to start three times in a row.
 
 More in `TROUBLESHOOTING.md`.
+
+## khome on a PocketBook
+
+khome is an app there, opened from the PocketBook's own apps (or the first screen, if
+you turn on **Start khome when the PocketBook starts**; see `INSTALL.md`). What is
+different from a Kindle:
+
+- **The PocketBook's own screen** is always underneath. **Settings → Restart and power
+  → Show the PocketBook's own screen** goes there; open khome from the apps to return.
+- **Wi-Fi:** khome turns Wi-Fi on and off. New networks are joined in the PocketBook's
+  own Wi-Fi settings.
+- **The clock and time zone** are the PocketBook's. khome only asks whether you want
+  3:45 PM or 15:45.
+- **The sleep screen** is the PocketBook's own, so there is no Sleep screen section.
+- **With a cable:** plug in and choose the computer connection when the PocketBook
+  asks. khome closes while the computer uses the storage. Books can go in any folder.
+- **Apps:** the PocketBook's own apps stay on its own screen. khome has no app manager
+  there, no Jobman and no Recovery menu: the PocketBook's home screen does that job.
+- **The terminal** is only there on a PocketBook whose system allows one. Most don't.
+- **Updates** are downloaded by khome itself (about 40 MB), checked, and installed
+  when khome restarts. There is nothing about the maker's own updates: khome doesn't
+  touch them.
+- **If something goes wrong:** khome closes and the PocketBook's own screen comes
+  back. Open khome again from the apps. To start it once without add-ons, put an empty
+  file named `KHOME_SAFE` at the top of the storage.

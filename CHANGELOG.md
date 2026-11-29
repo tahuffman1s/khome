@@ -3,7 +3,28 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## Unreleased
+## 0.2.0 (2026-11-29)
+
+**khome for PocketBook.** New, and **not yet run on a real PocketBook**: it is built on
+the KOReader that runs there and tested off the device, nothing more. Nothing of the
+PocketBook's own software is changed, and its own home screen is always the way back.
+Read "On a PocketBook" in `docs/khome/INSTALL.md` before trying it.
+
+- khome installs on a PocketBook like any app (copy two folders; no jailbreak) and
+  opens from the PocketBook's apps: the same Home, Library, Store, Settings and reading
+  menu, saying "PocketBook" where it said "Kindle".
+- **Start khome when the PocketBook starts** (Settings, Apps and tools; off unless you
+  turn it on) makes khome the first screen. If khome can't be used three times in a
+  row, the PocketBook's own home screen comes back by itself; a file named `KHOME_OFF`
+  on the storage, or turning the switch off, does the same.
+- Updates on a PocketBook are downloaded and checked by khome itself and installed
+  when it restarts. Releases now include `khome-pocketbook` and `khome-pocketbookhf`.
+- On a PocketBook, what only a Kindle has is left out: Recovery, the app manager,
+  Jobman, blocking the maker's updates, the time zone and the sleep screen (the
+  PocketBook keeps its own), and the terminal where the device doesn't allow one.
+- About this device now names PocketBooks properly ("PocketBook InkPad Lite").
+
+Also in this version, for Kindles too:
 
 - The first start asks whether you want the time as 3:45 PM or 15:45, on the same step
   as the time zone. (The choice was already in Settings, Display, as "12-hour clock".)

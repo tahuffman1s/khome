@@ -2,7 +2,9 @@
 
 khome is this KOReader fork reshaped into a complete e-reader system for **jailbroken
 Kindles**: it boots instead of Amazon's interface and provides a home screen, library,
-store, apps, terminal and settings. The full brief is `KHOME_PROMPT.md`; milestones and
+store, apps, terminal and settings. Since 0.2.0 it also runs on **PocketBooks**, as an
+app that needs no root and can be made the first screen (the firmware's own slot for a
+home screen; off by default). The full brief is `KHOME_PROMPT.md`; milestones and
 their state are in `PLAN.md`; every edit to upstream KOReader files is listed in
 `KHOME_CHANGES.md`.
 
@@ -11,7 +13,8 @@ their state are in `PLAN.md`; every edit to upstream KOReader files is listed in
 | Path | What |
 |---|---|
 | `platform/kindle/khome/` | Device side, POSIX sh: upstart job, supervisor (`bin/khome.sh`), Recovery, installer (`khomectl.sh`), updater (`khomeupdate.sh`), scriptlets, KUAL menu |
-| `plugins/khome.koplugin/` | System features: device info, Wi-Fi, KPM apps, power, updates, file transfer |
+| `platform/pocketbook/khome/` | PocketBook device side, POSIX sh: the launcher (`khome.app`), the boot forwarder (`bookshelf.app`), the "open with" forwarder |
+| `plugins/khome.koplugin/` | System features: device info, Wi-Fi, KPM apps, power, updates, file transfer. `khome_platform.lua` is the one place that knows what differs between a Kindle and a PocketBook |
 | `plugins/khomeui.koplugin/` | The interface: home, library, bottom bar, quick settings, Settings, first run, and the menu inside a book (`khomeui_reader.lua`). Also the shared UI kit (`khomekit.lua`) |
 | `plugins/khomestore.koplugin/` | Store data: free catalogs (the only thing the Store tab shows today), plus a provider interface, DRM-free gate and mock provider kept for a future shop |
 | `plugins/inkterm.koplugin/` | Terminal: `vt.lua` (engine), `pty.lua` (shell), UI |
@@ -30,19 +33,29 @@ a `-- khome:` (Lua) or `# khome:` (sh/make) comment, and add a line to
 - **Never brick, never strand.** Every boot path has an automatic way back to a
   working device. Every `/etc/upstart` change is undone by Uninstall. Never touch the
   bootloader, kernel or partitions. Refuse on "rootless" Kindles
-  (`androidboot.veritymode` in `/proc/cmdline`).
+  (`androidboot.veritymode` in `/proc/cmdline`). On a PocketBook nothing of the
+  firmware is ever changed: khome only ever adds its own forwarder to the user's slot
+  (`system/bin/bookshelf.app`), only when the owner turns that on, never ships it in a
+  release, never replaces someone else's, and falls back to the PocketBook's own home
+  screen whenever anything is in doubt.
 - **DRM and store terms.** Never strip, bypass or decrypt DRM; no DeACSM/DeDRM. Never
   scrape or automate a site whose terms forbid it. The store shows DRM-free titles only.
 - **Security.** Credentials live in `/var/local/khome/` with mode 600, never in logs.
-  HTTPS with certificate checks. Downloads are verified with sha256.
+  HTTPS with certificate checks. Downloads are verified with sha256. A PocketBook has
+  no private place for an app (its storage is FAT): khome stores no credentials there.
 - khome has run on one real Kindle so far: the owner's Paperwhite, 11th generation
   ("PW5"), since 2026-11-29. The checklist in `docs/khome/DEVICE_TEST.md` has not been
-  worked through on it, and no other model has been tried. Anything that touches the
-  device is written defensively and listed there.
+  worked through on it, and no other model has been tried. **khome has not run on any
+  PocketBook yet** (the owner has an InkPad Lite, PB970); what its start-at-boot relies
+  on is reported for other models only (`docs/khome/ARCHITECTURE.md`, PocketBook).
+  Anything that touches a device is written defensively and listed there.
 
 ## One interface for everyone
 
-No beginner/advanced modes. Every string a user reads is plain language: no jargon, no
+No beginner/advanced modes, and the same screens on every device: strings are written
+for a Kindle and shown through `Platform.text` / `Kit.deviceText`, which put in the
+name of the device in hand; what a device doesn't have is left out with
+`Platform.has` / `Kit.deviceHas`, not greyed out. Every string a user reads is plain language: no jargon, no
 file paths, no package ids in the normal UI. One obvious way to do each thing. Every
 screen has a clear back/close. Every setting has a one-line explanation. Errors are one
 sentence: what happened and what to do. E-ink rules: touch targets at least 9 mm
@@ -81,13 +94,15 @@ toolbox run -c khome-dev sh -c 'cd <repo> && <command>'
 | `./kodev test -b front <name>` | Run `spec/unit/<name>_spec.lua` (name without `_spec.lua`) |
 | `sh tools/khome-tests/run_all.sh` | Every off-device khome suite below, in one go |
 | `sh tools/khome-tests/run_tests.sh` | Supervisor, Recovery, installer under busybox against a fake Kindle |
+| `sh tools/khome-tests/run_pocketbook_tests.sh` | PocketBook launcher and boot forwarder under busybox against a fake PocketBook |
 | `sh tools/khome-tests/run_plugin_tests.sh` | `khome.koplugin` with mocked KOReader APIs |
 | `sh tools/khome-tests/run_update_tests.sh <zips>` | Updater against real release zips |
 | `python3 tools/khome-tests/vt_compare.py plugins/inkterm.koplugin` | Terminal engine vs `pyte` |
 | `luajit tools/khome-tests/test_vt.lua plugins/inkterm.koplugin` (also `test_pty.lua`) | Terminal engine and PTY |
 | `sh tools/khome-tests/emu.sh [-o outdir] script.lua` | Drive the emulator headless: taps and screenshots (script helpers are documented in `tools/khome-tests/emu/2-khome-emu-driver.lua`) |
 | `sh tools/khome-tests/emu.sh -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_tour.lua <dir>` | Walk the whole interface with assertions (also `khomeui_sections.lua`, `khomeui_reading.lua` for the reading menu, `khomeui_hide.lua`, and `khomeui_firstrun.lua` with `-e KHOME_FIRST_RUN=1`) |
-| `./kodev release kindlehf` (also `kindlepw2`, `kindle`) | Kindle release zip. Needs the cross toolchain, which the owner does not want used locally: CI builds these. Check a zip with `tools/khome-tests/check_release_zip.sh` |
+| `sh tools/khome-tests/emu.sh -W 825 -H 1200 -D 150 -e KHOME_PLATFORM=pocketbook -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_pocketbook.lua <dir>` | Walk the interface as a PocketBook shows it (InkPad Lite size); fails on any leftover Kindle wording |
+| `./kodev release kindlehf` (also `kindlepw2`, `kindle`, `pocketbook`, `pocketbookhf`) | Release zip. Needs the cross toolchain, which the owner does not want used locally: CI builds these. Check a zip with `tools/khome-tests/check_release_zip.sh` |
 
 Every change comes with tests: a busted spec for Lua logic, a `tools/khome-tests` case
 for shell, an emulator screenshot for UI. Every bug fixed gets a test. Look at the

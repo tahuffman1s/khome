@@ -92,3 +92,22 @@ computer.
 - `khome/khome.log` and `koreader/crash.log` from the Kindle's drive.
 - The output of **khome - Check Versions**.
 - The Kindle model, and what you did just before the problem.
+
+## On a PocketBook
+
+khome is an app there, so the PocketBook's own home screen is the way back from
+everything. None of this loses your books.
+
+| What you see | What to do |
+|---|---|
+| "khome stopped unexpectedly" and it starts again | Nothing. After three in a row it stops trying and the PocketBook's own screen comes back. |
+| khome doesn't start, or closes at once | Put an empty file named `KHOME_SAFE` at the top of the storage and open khome again: it starts once without add-ons. Turn the last add-on you enabled off. |
+| khome is the first screen and you want the PocketBook's own | **Settings → Restart and power → Show the PocketBook's own screen**, or turn off **Start khome when the PocketBook starts** under Apps and tools. |
+| khome is the first screen and doesn't respond | Hold the power button until the PocketBook restarts. After three starts nobody could use, the PocketBook's own home screen comes back by itself. |
+| The Home button or the "connect to a computer" window stopped working after turning on **Start khome when the PocketBook starts** | Turn the switch off in khome and restart. Please report the model and firmware. |
+| Nothing above works | From a computer: put an empty file named `KHOME_OFF` at the top of the storage, or delete `system/bin/bookshelf.app`, and restart. Last resort: the PocketBook's own "reset settings", which removes khome's start file and keeps your books. |
+| An update didn't install | Open Updates and try again. The download is checked twice before anything is replaced; a damaged one is thrown away. |
+
+What to send when asking for help: `applications/koreader/khome.log` and
+`applications/koreader/crash.log`, the model, and the firmware version (Settings →
+About this PocketBook).

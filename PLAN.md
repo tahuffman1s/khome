@@ -99,6 +99,21 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | CI | Runs on every push. The first run built all three Kindle packages; its test job needed the regular busybox instead of busybox-static. |
 | First release | 0.1.0 was tagged on 2026-11-29 at the owner's request, before any device pass. Its notes say so. 0.1.1 followed the same day, after the owner ran khome on a Paperwhite (11th generation): two fixes from using it there. A pass of `DEVICE_TEST.md` is still owed. |
 
+## 7. PocketBook: built, untested on a device
+
+Asked for by the owner on 2026-11-29 (they have an InkPad Lite, PB970), with starting
+at boot. Nothing below has run on a PocketBook: section P of `DEVICE_TEST.md` is owed.
+
+| Acceptance | State |
+|---|---|
+| khome runs as an app, no root, nothing of the PocketBook changed | Built: `khome.app` launcher (crash loop, safe mode, single instance), tested under busybox against a fake PocketBook (`run_pocketbook_tests.sh`). |
+| One interface: the same screens, saying "PocketBook" | Built: `khome_platform.lua` holds what differs; Kindle-only things (Recovery, KPM, Jobman, Amazon updates, time zone, sleep screen, network list) are left out. Walked through in the emulator by `khomeui_pocketbook.lua`, which fails on any leftover Kindle wording. |
+| Starts with the PocketBook | Built, off by default: the firmware's own slot for a home screen, behind a forwarder. Falls back to the PocketBook's home after three unusable starts, on `KHOME_OFF`, on request, and whenever its own files or counter are in doubt. **The mechanism is reported on other models only**; see ARCHITECTURE. |
+| Updates | Built: khome downloads and checks the release itself, the launcher unpacks it. Tested with a fake internet and fake packages. |
+| Packages | `khome-pocketbook` and `khome-pocketbookhf` are built and checked by CI and published with each release. |
+| Terminal | Left out where the device gives no terminal (most unrooted PocketBooks). |
+| Not built | The PocketBook's own apps in the Apps tab; setting the PocketBook's sleep or boot picture; books on the SD card are only found if the library folder is changed. |
+
 ## What "done" means (§7)
 
 On a jailbroken Kindle a first-time user can: copy one folder and tap Install; land on

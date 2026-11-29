@@ -162,6 +162,35 @@ describe("khome interface logic", function()
             return assert(found, "the page should have a Use this picture button")
         end
 
+        it("takes the \"Sleeping\" box off the sleep screen, once", function()
+            local Sleep = require("khomeui_sleeppics")
+            local keys = { "screensaver_type", "screensaver_show_message", "khome_sleep_message_off" }
+            local saved = {}
+            for _, key in ipairs(keys) do saved[key] = G_reader_settings:readSetting(key) end
+            -- A device where no sleep screen was ever chosen, as KOReader leaves it.
+            G_reader_settings:delSetting("screensaver_type")
+            G_reader_settings:makeTrue("screensaver_show_message")
+            G_reader_settings:delSetting("khome_sleep_message_off")
+            assert.is_true(Sleep.hideSleepingMessage())
+            assert.is_true(G_reader_settings:isFalse("screensaver_show_message"))
+            -- KOReader's own start-up turns the message on when no sleep screen is chosen.
+            assert.are.equal("disable", G_reader_settings:readSetting("screensaver_type"))
+            -- A sleep screen that was chosen is kept.
+            G_reader_settings:delSetting("khome_sleep_message_off")
+            G_reader_settings:saveSetting("screensaver_type", "random_image")
+            G_reader_settings:makeTrue("screensaver_show_message")
+            assert.is_true(Sleep.hideSleepingMessage())
+            assert.are.equal("random_image", G_reader_settings:readSetting("screensaver_type"))
+            assert.is_true(G_reader_settings:isFalse("screensaver_show_message"))
+            -- Turned back on in KOReader's settings: it stays on.
+            G_reader_settings:makeTrue("screensaver_show_message")
+            assert.is_false(Sleep.hideSleepingMessage())
+            assert.is_true(G_reader_settings:isTrue("screensaver_show_message"))
+            for _, key in ipairs(keys) do
+                if saved[key] == nil then G_reader_settings:delSetting(key) else G_reader_settings:saveSetting(key, saved[key]) end
+            end
+        end)
+
         it("can use a picture straight away when the list already fetched it", function()
             local Sleep = require("khomeui_sleeppics")
             local Pics = require("khome_sleeppics")

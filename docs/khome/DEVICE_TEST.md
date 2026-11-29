@@ -52,7 +52,8 @@ Commands marked `ssh$` are for a root shell on the Kindle.
 - [ ] Leave khome running for an hour, and asleep overnight: no reboot, no repair
       screen, no Kindle UI appearing. (Watch `/var/local/upstart/*.restarts`.)
 - [ ] The boot splash or spinner does not keep drawing over khome.
-- [ ] Power button: sleep and wake work; the sleep screen shows; frontlight returns.
+- [ ] Power button: sleep and wake work; the sleep screen shows, with no "Sleeping"
+      box over it; frontlight returns.
 - [ ] Wi-Fi: turn on, scan, join a new network, reconnect after sleep.
 - [ ] Time and time zone are right.
 - [ ] Colorsoft/Scribe only: nothing from the stock UI draws over khome.

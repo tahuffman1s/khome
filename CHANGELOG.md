@@ -5,6 +5,7 @@ copies a version's section into its release notes.
 
 ## 0.1.1 (2026-11-29)
 
+- The sleep screen no longer has a "Sleeping" box over it.
 - Fixed: when choosing a sleep-screen picture from Reader Backdrop, "Use this picture"
   stayed greyed out even though the picture was showing.
 

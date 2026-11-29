@@ -29,6 +29,24 @@ local function mod(name)
     return ok and m or nil
 end
 
+--[[--
+The sleep screen without words on it. KOReader starts out writing "Sleeping" in a box
+over whatever the sleep screen shows; khome turns that off, once. (After that it is
+the reader's: it can be turned back on in KOReader's own screensaver settings.)
+Returns true when it changed something.
+--]]
+function Sleep.hideSleepingMessage()
+    if G_reader_settings:isTrue("khome_sleep_message_off") then return false end
+    -- KOReader turns the message on when it finds no choice of sleep screen at all, so
+    -- make the choice it would have made ("the page you were on") before it looks.
+    if G_reader_settings:hasNot("screensaver_type") then
+        G_reader_settings:saveSetting("screensaver_type", "disable")
+    end
+    G_reader_settings:makeFalse("screensaver_show_message")
+    G_reader_settings:makeTrue("khome_sleep_message_off")
+    return true
+end
+
 --- How many pictures fit a screen: { columns, rows }.
 function Sleep.gridFor(width, height)
     local columns = width >= Kit.mm(75) and 3 or 2

@@ -37,6 +37,7 @@ local Books = require("khomeui_books")
 local Shell = require("khomeui_shell")
 local FirstRun = require("khomeui_firstrun")
 local Reader = require("khomeui_reader")
+local Sleep = require("khomeui_sleeppics")
 -- Each of these registers its tab with the shell.
 require("khomeui_home")
 require("khomeui_library")
@@ -69,6 +70,8 @@ function KhomeUI:init()
     if KhomeUI.isEnabled() then
         -- Inside a book: khome's reading menu and its line at the bottom of the page.
         Reader.setUpFooter()
+        -- No "Sleeping" box over the sleep screen.
+        Sleep.hideSleepingMessage()
         if not self:inFileBrowser() then Reader.attach(self.ui) end
     end
     self.shell = Shell

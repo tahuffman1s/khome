@@ -730,6 +730,18 @@ function Settings.toolsPage(shell)
                     on_tap = function() Kit.push(require("khomeui_apps").remoteAccessPage()) end,
                 })
             end
+            local Debug = mod("khome_debug")
+            if Debug and require("khomeui_apps").remoteAccessAvailable() then
+                table.insert(rows, Kit.toggleRow{
+                    title = _("Debug mode"),
+                    subtitle = _("For developers: a computer with your SSH key can see and use the screen and run checks inside khome. Turns Remote access on and keeps the device awake. Leave it off otherwise."),
+                    checked_func = function() return Debug.enabled() end,
+                    on_change = function(on)
+                        local ok, why, todo = Debug.setEnabled(on)
+                        if not ok then Kit.error(why, todo or _("Open Remote access and turn it on.")) end
+                    end,
+                })
+            end
             table.insert(rows, Kit.row{
                 title = _("Add-ons"),
                 subtitle = _("Turn extra features on or off."),

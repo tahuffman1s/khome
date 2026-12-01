@@ -23,6 +23,17 @@ copies a version's section into its release notes.
   logins work. Off unless you turn it on. The Terminal no longer shows where it can't
   open.
 
+- **Buttons** (a new app on the Apps tab): choose what each button does for a press,
+  double press, triple press and hold, at home and in a book: next or previous page,
+  Home, the reading menu, Quick settings, the frontlight, a screen refresh, sleep or
+  nothing. Buttons from a keyboard or page-turner remote can be added. On a PocketBook
+  the power button's double press stays the PocketBook's own unless it is set to
+  "Application menu" there.
+- **Debug mode** (Settings, Apps and tools; off unless you turn it on): for developers.
+  A computer with your SSH key can see the screen in a browser and use it with the
+  mouse, take screenshots and run checks inside khome (`tools/khome-tests/device.sh`).
+  Remote access comes on with it, and the device doesn't go to sleep while it's on.
+
 ## 0.2.0 (2026-11-29)
 
 **khome for PocketBook.** New, and **not yet run on a real PocketBook**: it is built on

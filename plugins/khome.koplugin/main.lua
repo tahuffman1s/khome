@@ -54,6 +54,10 @@ function khome:init()
     end
     -- Remote access, when the owner asked for it to come on with khome (once per start).
     require("khome_ssh").startIfWanted()
+    -- The owner's choices for the device's buttons (once per start).
+    require("khome_buttons").install()
+    -- Debug mode, when the owner turned it on (once per start).
+    require("khome_debug").startIfEnabled()
 end
 
 function khome:onDispatcherRegisterActions()

@@ -125,6 +125,9 @@ Three buttons across the top open the tools that come with khome:
   copy your public key file (the one ending in `.pub`) into its main folder, then tap
   "Add the key" on this screen. Turn on "Remote access", and the screen shows what to
   type on your computer (`ssh -p 2222 …`). Leave it off when you don't need it.
+- **Debug mode** is for developers working on khome. With it on, a computer that has
+  your SSH key can see and use the screen and run checks inside khome, and the device
+  stays awake. Turn it off when you're done: it uses more battery.
 - **Jobman**: a separate tool by KindleTweaks for looking after a jailbroken Kindle
   (remote access, battery health and more). khome closes while Jobman is open and
   returns when you leave it. If Jobman isn't installed, the button says so.

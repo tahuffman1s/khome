@@ -108,6 +108,7 @@ toolbox run -c khome-dev sh -c 'cd <repo> && <command>'
 | `sh tools/khome-tests/emu.sh [-o outdir] script.lua` | Drive the emulator headless: taps and screenshots (script helpers are documented in `tools/khome-tests/emu/2-khome-emu-driver.lua`) |
 | `sh tools/khome-tests/emu.sh -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_tour.lua <dir>` | Walk the whole interface with assertions (also `khomeui_sections.lua`, `khomeui_reading.lua` for the reading menu, `khomeui_hide.lua`, and `khomeui_firstrun.lua` with `-e KHOME_FIRST_RUN=1`) |
 | `sh tools/khome-tests/emu.sh -W 825 -H 1200 -D 150 -e KHOME_PLATFORM=pocketbook -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_pocketbook.lua <dir>` | Walk the interface as a PocketBook shows it (InkPad Lite size); fails on any leftover Kindle wording |
+| `KHOME_DEVICE=root@<ip> sh tools/khome-tests/device.sh info` (also `run <script.lua>`, `shot <out.png>`, `log`, `sh`, `push`, `pull`, `view`) | Work on a real device with **Debug mode** on (Settings → Apps and tools): run Lua inside the running khome (same helpers as the emulator scripts), screenshots, its log; `view` shows the screen in a browser and takes clicks |
 | `./kodev release kindlehf` (also `kindlepw2`, `kindle`, `pocketbook`, `pocketbookhf`) | Release zip. Needs the cross toolchain, which the owner does not want used locally: CI builds these. Check a zip with `tools/khome-tests/check_release_zip.sh` |
 
 Every change comes with tests: a busted spec for Lua logic, a `tools/khome-tests` case

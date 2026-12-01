@@ -336,6 +336,18 @@ start: no terminal, and SSH logins without a shell. On a PocketBook rooted with 
 folder at start-up) to do so again each time. Off removes khome's script only (it
 carries a marker) and sets 660 back. Not offered without `su`.
 
+### Debug mode (any device)
+
+`khome_debug.lua`, off unless turned on in Settings → Apps and tools. On: Remote
+access starts, the device stays awake (KOReader's AutoSuspend paused, standby
+prevented; on a PocketBook `BanSleep` and `PostponeTimedPoweroff` every 20 s, on a
+Kindle `preventScreenSaver`), and khome runs Lua scripts dropped in
+`<var_tmp>/khome-debug/in/` (mode 700, owned by khome's user) as coroutines with the
+emulator driver's helpers, writing `out/<id>.txt` and screenshots. The computer's side
+is `tools/khome-tests/device.sh` and `device_view.py` (a page on 127.0.0.1 showing the
+screen; clicks become taps). Access is by SSH key only. Needed on a PocketBook in
+particular: InkView answers only inside the running app.
+
 ### Starting with the PocketBook, and never stranding
 
 Off unless the owner turns it on (Settings → Apps and tools). On: khome copies the

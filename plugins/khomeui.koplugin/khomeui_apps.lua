@@ -435,6 +435,10 @@ function Apps.tiles(shell)
     if Kit.deviceHas("jobman") then
         table.insert(tiles, { title = _("Jobman"), icon = "jobman", on_tap = function() Apps.openJobman(shell) end })
     end
+    local ButtonsApp = require("khomeui_buttons")
+    if ButtonsApp.available() then
+        table.insert(tiles, { title = _("Buttons"), icon = "buttons", on_tap = function() Kit.push(ButtonsApp.page()) end })
+    end
     table.insert(tiles, { title = _("Add-ons"), icon = "addons", on_tap = function() Kit.push(Apps.addonsPage()) end })
     local KPM = mod("khome_kpm")
     local plugin = khomePlugin(shell)

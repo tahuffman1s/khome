@@ -117,8 +117,15 @@ local function pid()
     return nil
 end
 
+-- A process that has ended but not been reaped yet (a zombie, state Z or X) still has
+-- its /proc entry; it counts as gone. That happens when nothing reaps orphans, as in a
+-- container whose first process isn't an init.
 local function alive(p)
-    return p ~= nil and C.exists("/proc/" .. p)
+    if p == nil then return false end
+    local stat = C.readFirstLine("/proc/" .. p .. "/stat")
+    if not stat then return false end
+    local state = stat:match("%)%s+(%a)")
+    return state ~= "Z" and state ~= "X"
 end
 
 function SSH.isRunning()

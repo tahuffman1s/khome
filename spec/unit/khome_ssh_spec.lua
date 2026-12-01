@@ -154,6 +154,22 @@ echo $! > "$pf"
             assert.is_false(SSH.isRunning())
         end)
 
+        it("counts a server that has ended but not been reaped as gone", function()
+            -- The child of a shell that then becomes `sleep` is never reaped: a zombie,
+            -- like the server after stop() where nothing reaps orphans (CI containers).
+            os.execute("sh -c 'true & echo $! > \"" .. SSH.pidFile() .. "\"; exec sleep 3' >/dev/null 2>&1 &")
+            local zombie
+            for _i = 1, 30 do
+                local p = (read(SSH.pidFile()) or ""):match("%d+")
+                local stat = p and read("/proc/" .. p .. "/stat")
+                if stat and stat:match("%)%s+Z") then zombie = p break end
+                os.execute("sleep 0.1")
+            end
+            assert.is_not_nil(zombie)
+            assert.is_false(SSH.isRunning())
+            os.remove(SSH.pidFile())
+        end)
+
         it("follows KOReader's port setting, and ignores nonsense", function()
             G_reader_settings:saveSetting("SSH_port", "2022")
             assert.are.equal(2022, SSH.port())

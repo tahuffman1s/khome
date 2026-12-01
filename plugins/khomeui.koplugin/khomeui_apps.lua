@@ -1,6 +1,7 @@
 --[[
-The Apps tab: the tools that come with khome, apps from the Kindle's package manager
-(KPM), and add-ons.
+The Apps tab: every app as a tile (a rounded square with an icon and the name under it,
+like a phone's home screen): the tools that come with khome, the apps installed with
+the Kindle's package manager (KPM), add-ons, and "Get apps" for the rest.
 
 The logic lives in the khome plugin (khome_kpm, khome_common); this file is the screens.
 Everything is visible to everyone; nothing here is needed for reading.
@@ -34,13 +35,17 @@ end
 -- ----------------------------------------------------------------------------
 -- Tools
 
---- Can a terminal run here? A PocketBook that hasn't been opened up (rooted) gives
--- programs no terminal device, and there the terminal is left out of the menus.
--- `exists(path)` is for tests.
-function Apps.terminalAvailable(exists)
+--- Can a terminal run here? A PocketBook doesn't let programs open a terminal (its
+-- /dev/ptmx is there, but only root may open it), and there the terminal is left out
+-- of the menus. So ask whether khome itself can open it. `can_open(path)` is for tests.
+function Apps.terminalAvailable(can_open)
     if not Kit.deviceIs("pocketbook") then return true end
-    exists = exists or function(path) return lfs.attributes(path, "mode") ~= nil end
-    return exists("/dev/ptmx") == true
+    can_open = can_open or function(path)
+        local f = io.open(path, "r+")
+        if f then f:close() end
+        return f ~= nil
+    end
+    return can_open("/dev/ptmx") == true
 end
 
 function Apps.openTerminal(shell)
@@ -272,6 +277,111 @@ function Apps.addonsPage()
 end
 
 -- ----------------------------------------------------------------------------
+-- Remote access (SSH)
+
+--- Is remote access possible here? (The server program ships with khome.)
+function Apps.remoteAccessAvailable()
+    local SSH = mod("khome_ssh")
+    return SSH ~= nil and SSH.available()
+end
+
+function Apps.remoteAccessPage()
+    local SSH = mod("khome_ssh")
+    local System = mod("khome_system")
+    return Kit.Page:new{
+        title = _("Remote access (SSH)"),
+        rows = function(page)
+            local running = SSH.isRunning()
+            local keys = SSH.keys()
+            local rows = {
+                Kit.textRow(Kit.deviceText(_("Log in to this Kindle from a computer on the same Wi-Fi, with an SSH key. There is no password."))),
+                Kit.toggleRow{
+                    title = _("Remote access"),
+                    subtitle = _("Turn on only while you use it."),
+                    checked_func = function() return SSH.isRunning() end,
+                    on_change = function(on)
+                        if on then
+                            local ok, why, todo = SSH.start()
+                            if not ok then Kit.error(why, todo or _("Restart khome and try again.")) end
+                        else
+                            SSH.stop()
+                        end
+                        page:update()
+                    end,
+                },
+                Kit.toggleRow{
+                    title = _("Turn on when khome starts"),
+                    subtitle = _("Off: you turn it on here each time."),
+                    checked_func = function() return SSH.autostart() end,
+                    on_change = function(on) SSH.setAutostart(on) end,
+                },
+            }
+            if running then
+                local ip = System and System.ipAddress()
+                if ip and SSH.port() == 22 then
+                    table.insert(rows, Kit.textRow(T(_("On your computer, type:\nssh %1@%2"), SSH.user(), ip)))
+                elseif ip then
+                    table.insert(rows, Kit.textRow(T(_("On your computer, type:\nssh -p %1 %2@%3"), SSH.port(), SSH.user(), ip)))
+                else
+                    table.insert(rows, Kit.textRow(_("Turn on Wi-Fi to connect.")))
+                end
+                if #keys == 0 then
+                    table.insert(rows, Kit.textRow(_("No keys yet, so nobody can log in. Add one below.")))
+                end
+            end
+
+            table.insert(rows, Kit.sectionHeader(_("Keys that can log in")))
+            for _i, key in ipairs(keys) do
+                table.insert(rows, Kit.row{
+                    title = key.label,
+                    subtitle = key.type,
+                    value = _("Remove"),
+                    on_tap = function()
+                        Kit.confirm{
+                            text = T(_("Stop \"%1\" from logging in?"), key.label),
+                            ok_text = _("Remove"),
+                            on_ok = function()
+                                if not SSH.removeKey(key.blob) then
+                                    Kit.error(_("The key couldn't be removed."), _("Restart khome and try again."))
+                                end
+                                page:update()
+                            end,
+                        }
+                    end,
+                })
+            end
+            if #keys == 0 then
+                table.insert(rows, Kit.textRow(_("None yet.")))
+            end
+
+            local files = SSH.keyFiles()
+            local waiting = 0
+            for _i, file in ipairs(files) do
+                if file.new > 0 then
+                    waiting = waiting + 1
+                    table.insert(rows, Kit.row{
+                        title = T(_("Add the key in \"%1\""), file.name),
+                        subtitle = _("Found on this device. Tap to let it log in."),
+                        chevron = true,
+                        on_tap = function()
+                            local added, why = SSH.addKeyFile(file.path)
+                            if not added then
+                                Kit.error(why, _("Copy your public key file (it ends in .pub) and try again."))
+                            end
+                            page:update()
+                        end,
+                    })
+                end
+            end
+            if waiting == 0 then
+                table.insert(rows, Kit.textRow(Kit.deviceText(_("To add a key, connect the Kindle to your computer and copy your public key file (it ends in .pub) into the Kindle's main folder. It shows up here."))))
+            end
+            return rows
+        end,
+    }
+end
+
+-- ----------------------------------------------------------------------------
 
 --- The app list's rows (also used on its own in tests).
 function Apps.rows(shell)
@@ -280,46 +390,102 @@ function Apps.rows(shell)
     return rows
 end
 
---[[
-The tab: the three built-in tools as one row of buttons, the two things to do with the
-app list as another, then every app the Kindle's app manager knows about, with the rest
-of the screen to itself.
---]]
-function Apps.build(shell, width, height)
-    local pad = Kit.pad()
+-- ----------------------------------------------------------------------------
+-- The tab: every app as a tile, like a phone's home screen
+
+-- How far apart tiles are, in millimetres: four across a 6" Kindle, more on a big screen.
+Apps.TILE_MM = 26
+
+--- The page of the app manager: looking for apps, updating, and every app it knows.
+function Apps.getAppsPage(shell)
     local KPM = mod("khome_kpm")
     local plugin = khomePlugin(shell)
-    local group = VerticalGroup:new{ align = "left" }
-    local used = 0
-    local function add(widget)
-        local h = widget:getSize().h + pad
-        table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = width, h = h }, widget })
-        used = used + h
-    end
-    used = used + pad
-    table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = width, h = pad }, Kit.text(" ", "small") })
-    local tools = { width = width - 2 * pad }
+    return Kit.Page:new{
+        title = _("Get apps"),
+        rows = function()
+            local rows = {}
+            if Kit.deviceHas("kpm") and KPM and plugin and KPM.isInstalled() then
+                local waiting = Apps.updatesWaiting((KPM.list()))
+                table.insert(rows, Kit.row{
+                    title = _("Look for new apps"), subtitle = _("Needs Wi-Fi."), chevron = true,
+                    on_tap = function() plugin:runKpm(_("Looking for apps"), "update") end,
+                })
+                table.insert(rows, Kit.row{
+                    title = waiting > 0 and T(_("Update all (%1)"), waiting) or _("All up to date"),
+                    enabled = waiting > 0, chevron = waiting > 0,
+                    on_tap = function() plugin:updateAllApps() end,
+                })
+            end
+            Apps.kpmRows(shell, rows)
+            return rows
+        end,
+    }
+end
+
+--- The tiles, in order: khome's own tools, the installed apps, then "Get apps".
+-- Each is { title, icon or nil, badge, on_tap, on_hold }.
+function Apps.tiles(shell)
+    local tiles = {}
     if Apps.terminalAvailable() then
-        table.insert(tools, { text = _("Terminal"), on_tap = function() Apps.openTerminal(shell) end })
+        table.insert(tiles, { title = _("Terminal"), icon = "terminal", on_tap = function() Apps.openTerminal(shell) end })
+    end
+    if Apps.remoteAccessAvailable() then
+        table.insert(tiles, { title = _("Remote access"), icon = "remote", on_tap = function() Kit.push(Apps.remoteAccessPage()) end })
     end
     if Kit.deviceHas("jobman") then
-        table.insert(tools, { text = _("Jobman"), on_tap = function() Apps.openJobman(shell) end })
+        table.insert(tiles, { title = _("Jobman"), icon = "jobman", on_tap = function() Apps.openJobman(shell) end })
     end
-    table.insert(tools, { text = _("Add-ons"), on_tap = function() Kit.push(Apps.addonsPage()) end })
-    add(Kit.buttonRow(tools))
-    if Kit.deviceHas("kpm") and KPM and plugin and KPM.isInstalled() then
-        local waiting = Apps.updatesWaiting((KPM.list()))
-        add(Kit.buttonRow{
-            width = width - 2 * pad,
-            { text = _("Look for new apps"), on_tap = function() plugin:runKpm(_("Looking for apps"), "update") end },
-            {
-                text = waiting > 0 and T(_("Update all (%1)"), waiting) or _("All up to date"),
-                enabled = waiting > 0, primary = waiting > 0,
-                on_tap = function() plugin:updateAllApps() end,
-            },
-        })
+    table.insert(tiles, { title = _("Add-ons"), icon = "addons", on_tap = function() Kit.push(Apps.addonsPage()) end })
+    local KPM = mod("khome_kpm")
+    local plugin = khomePlugin(shell)
+    local manager = Kit.deviceHas("kpm") and KPM and plugin and KPM.isInstalled()
+    if manager then
+        for _i, pkg in ipairs((KPM.list()) or {}) do
+            if pkg.installed and not pkg.protected and pkg.id ~= "kpm" then
+                local details = function() Kit.push(Apps.packagePage(shell, pkg)) end
+                table.insert(tiles, {
+                    title = pkg.name,
+                    badge = pkg.upgradable and _("Update") or nil,
+                    -- Tap opens the app when it can be opened; hold (or tap) shows its page.
+                    on_tap = pkg.launchable and function() plugin:openApp(pkg) end or details,
+                    on_hold = details,
+                })
+            end
+        end
     end
-    table.insert(group, Kit.List:new{ width = width, height = height - used, rows = Apps.rows(shell) })
+    if Kit.deviceHas("kpm") then
+        table.insert(tiles, { title = _("Get apps"), icon = "getapps", on_tap = function() Kit.push(Apps.getAppsPage(shell)) end })
+    end
+    return tiles
+end
+
+--- How many tiles across and down fit in width x height.
+function Apps.tileGrid(width, height)
+    local columns = math.max(3, math.min(6, math.floor(width / Kit.mm(Apps.TILE_MM))))
+    local cell_w = math.floor(width / columns)
+    local cell_h = math.floor(cell_w * 1.3)
+    local rows = math.max(1, math.floor(height / cell_h))
+    return columns, rows
+end
+
+function Apps.build(shell, width, height)
+    local pad = Kit.pad()
+    local columns, rows = Apps.tileGrid(width, height - pad)
+    local tiles = Apps.tiles(shell)
+    if #tiles > columns * rows then
+        columns, rows = Apps.tileGrid(width, height - pad - Kit.pagerHeight())
+    end
+    local group = VerticalGroup:new{ align = "left" }
+    table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = width, h = pad }, Kit.text(" ", "small") })
+    table.insert(group, Kit.Grid:new{
+        width = width, height = height - pad, items = tiles, columns = columns, rows = rows,
+        cell = function(tile, w, h)
+            return Kit.appTile{
+                title = tile.title, icon = tile.icon, badge = tile.badge,
+                width = w, height = h, on_tap = tile.on_tap, on_hold = tile.on_hold,
+            }
+        end,
+    })
     return group
 end
 

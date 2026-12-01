@@ -528,6 +528,58 @@ function Kit.button(spec)
     return Button:new(spec)
 end
 
+--[[
+An app, the way a phone's home screen shows one: a rounded square with an icon (or the
+first letter of the name) and the name under it. The whole tile reacts to touch.
+
+    Kit.appTile{ title = , icon = "terminal" | nil, width = , height = ,
+                 badge = "Update" | nil, on_tap = , on_hold = }
+--]]
+function Kit.appTile(spec)
+    local pad = Kit.pad()
+    local width, height = spec.width, spec.height
+    -- Every tile has the same layout (room for two lines of name and a note), so the
+    -- squares line up across a row whatever their names say.
+    local label = Kit.text(spec.title, "small", { width = width - pad, wrap = true, max_lines = 2, align = "center" })
+    local line_h = label:getLineHeight()
+    local below = floor(pad / 2) + 3 * line_h
+    local side = max(Kit.touch_size(), min(floor(width * 0.7), height - below - pad))
+    local border = Size.border.thick * 2
+    local inner
+    if spec.icon then
+        inner = Kit.icon(spec.icon, floor(side * 0.52))
+    else
+        local letter = require("util").splitToChars(spec.title or "?")[1] or "?"
+        inner = Kit.text(letter:upper(), "title", { bold = false, face = Font:getFace("cfont", floor(Kit.fontSize("title") * 1.6)) })
+    end
+    local square = FrameContainer:new{
+        width = side, height = side, padding = 0, margin = 0,
+        bordersize = border, radius = floor(side * 0.22), background = WHITE,
+        CenterContainer:new{ dimen = Geom:new{ w = side - 2 * border, h = side - 2 * border }, inner },
+    }
+    local group = VerticalGroup:new{
+        align = "center",
+        square,
+        VerticalSpan:new{ width = floor(pad / 2) },
+        TopContainer:new{
+            dimen = Geom:new{ w = width - pad, h = 3 * line_h },
+            VerticalGroup:new{
+                align = "center",
+                label,
+                spec.badge and Kit.text(spec.badge, "small", { bold = true, width = width - pad }) or VerticalSpan:new{ width = 0 },
+            },
+        },
+    }
+    local content_h = side + below
+    return Tappable:new{
+        on_tap = spec.on_tap, on_hold = spec.on_hold,
+        CenterContainer:new{
+            dimen = Geom:new{ w = width, h = height },
+            CenterContainer:new{ dimen = Geom:new{ w = width, h = content_h }, group },
+        },
+    }
+end
+
 --- Buttons side by side, sharing `width` equally.
 function Kit.buttonRow(spec)
     local n = #spec

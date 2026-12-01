@@ -192,6 +192,25 @@ describe("khome interface logic", function()
             G_reader_settings:delSetting("plugins_disabled")
         end)
 
+        it("offers the terminal on a PocketBook only when khome may open a terminal there", function()
+            local ffi = require("ffi")
+            pcall(ffi.cdef, "int setenv(const char *name, const char *value, int overwrite); int unsetenv(const char *name);")
+            assert.is_true(Apps.terminalAvailable(function() return false end)) -- a Kindle: always
+            ffi.C.setenv("KHOME_PLATFORM", "pocketbook", 1)
+            local asked
+            assert.is_false(Apps.terminalAvailable(function(path) asked = path return false end))
+            assert.are.equal("/dev/ptmx", asked)
+            assert.is_true(Apps.terminalAvailable(function() return true end))
+            ffi.C.unsetenv("KHOME_PLATFORM")
+        end)
+
+        it("lays out app tiles four across a Kindle and more across a bigger screen", function()
+            local columns = Apps.tileGrid(Kit.mm(105), Kit.mm(140))
+            assert.are.equal(4, columns)
+            assert.are.equal(5, (Apps.tileGrid(Kit.mm(140), Kit.mm(190))))
+            assert.are.equal(3, (Apps.tileGrid(Kit.mm(40), Kit.mm(60))))
+        end)
+
         it("says Jobman is unavailable off a Kindle instead of failing", function()
             local state = Apps.jobmanState()
             assert.is_true(state == "unavailable" or state == "missing")

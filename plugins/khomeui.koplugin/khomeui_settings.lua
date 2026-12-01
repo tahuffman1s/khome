@@ -68,6 +68,15 @@ function Settings.wifiPage(shell)
                 subtitle = D(_("The Wi-Fi network this Kindle is using.")),
                 value = network or _("Not connected"),
             })
+            if not has("network_list") and require("khomeui_wifi").available() then
+                table.insert(rows, Kit.row{
+                    title = _("Choose a network"),
+                    subtitle = _("Shows the networks nearby. Tap one to join it."),
+                    chevron = true,
+                    on_tap = function() Kit.push(require("khomeui_wifi").page(shell)) end,
+                })
+                return rows
+            end
             if not has("network_list") then
                 table.insert(rows, Kit.textRow(D(_("Turning Wi-Fi on joins a network the Kindle already knows. To join a new one, use the Kindle's own Wi-Fi settings."))))
                 return rows
@@ -688,6 +697,37 @@ function Settings.toolsPage(shell)
                     subtitle = _("Remote access (SSH), battery health and more. By KindleTweaks."),
                     chevron = true,
                     on_tap = function() require("khomeui_apps").openJobman(shell) end,
+                })
+            end
+            -- A rooted PocketBook: terminals are the owner's choice (khome_pbterminals).
+            local Terms = mod("khome_pbterminals")
+            if Terms and Terms.offered() then
+                table.insert(rows, Kit.toggleRow{
+                    title = _("Allow terminals and root login"),
+                    subtitle = _("For a PocketBook that has been opened up (rooted): the Terminal works, and Remote access logs in as root on port 22. Off puts the PocketBook's own settings back."),
+                    checked_func = function() return Terms.enabled() end,
+                    on_change = function(on)
+                        -- Remote access changes user and port with this: stop it first,
+                        -- start it again after.
+                        local SSH = mod("khome_ssh")
+                        local was_running = SSH and SSH.isRunning()
+                        if was_running then SSH.stop() end
+                        local ok, why = Terms.setEnabled(on)
+                        if not ok then Kit.error(why, _("Nothing was changed.")) end
+                        if was_running then
+                            local started, why2, todo = SSH.start()
+                            if not started then Kit.error(why2, todo or _("Open Remote access and turn it on again.")) end
+                        end
+                        page:update()
+                    end,
+                })
+            end
+            if require("khomeui_apps").remoteAccessAvailable() then
+                table.insert(rows, Kit.row{
+                    title = _("Remote access (SSH)"),
+                    subtitle = _("Log in from a computer, with a key."),
+                    chevron = true,
+                    on_tap = function() Kit.push(require("khomeui_apps").remoteAccessPage()) end,
                 })
             end
             table.insert(rows, Kit.row{

@@ -48,6 +48,12 @@ function khome:init()
     if Platform.isPocketBook() and C.iskhomeSession() then
         require("khome_pocketbook").watchForUse(Device.input)
     end
+    -- On a PocketBook: keep Wi-Fi alive and khome's idea of it right (once per start).
+    if Platform.isPocketBook() then
+        require("khome_pbwifi").install(NetworkMgr)
+    end
+    -- Remote access, when the owner asked for it to come on with khome (once per start).
+    require("khome_ssh").startIfWanted()
 end
 
 function khome:onDispatcherRegisterActions()

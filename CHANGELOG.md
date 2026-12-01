@@ -3,6 +3,26 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
+## Unreleased
+
+- **Remote access (SSH)** in Settings, Apps and tools, on a Kindle and a PocketBook:
+  log in from a computer on the same Wi-Fi with an SSH key (there is no password).
+  Copy your public key file (`.pub`) to the device's main folder and add it from that
+  screen; it can be turned on only while you use it, or each time khome starts. It
+  uses port 2222 and the server KOReader ships, so KOReader's own SSH settings agree.
+- **Apps** is now a page of app tiles, like a phone's home screen: rounded squares with
+  an icon and the name under it. Installed apps open with a tap (hold for details);
+  "Get apps" holds looking for, updating and installing apps.
+- **Wi-Fi on a PocketBook:** khome has its own list of networks (Settings, Wi-Fi,
+  Choose a network): join one with its password, join a saved one, forget one. Wi-Fi
+  no longer drops after a few minutes when the PocketBook connected by itself, khome's
+  status now follows the connection, it reconnects after sleep, and "Wi-Fi off" turns
+  Wi-Fi off.
+- **Terminals on a rooted PocketBook:** "Allow terminals" (Settings, Apps and tools,
+  only shown on a PocketBook that has been opened up) makes the Terminal and SSH
+  logins work. Off unless you turn it on. The Terminal no longer shows where it can't
+  open.
+
 ## 0.2.0 (2026-11-29)
 
 **khome for PocketBook.** New, and **not yet run on a real PocketBook**: it is built on

@@ -241,8 +241,9 @@ too. Jobman blocks Amazon updates by renaming `/usr/bin/otaupd` and `/usr/bin/ot
 ## PocketBook
 
 khome on a PocketBook is the same plugins on the same engine, with a different device
-side. **Nothing here has run on a PocketBook yet**; `DEVICE_TEST.md` section P is the
-list of what must be proven.
+side. It runs on the owner's InkPad Lite (PB970, rooted) since 2026-11-29; the Wi-Fi
+and terminal notes below were seen there. Nothing else here has been checked on a
+device; `DEVICE_TEST.md` section P is the list of what must be proven.
 
 ```
 PocketBook's apps ── applications/khome.app            the launcher (KHOME=1)
@@ -266,8 +267,8 @@ What differs from a Kindle is in one table, `khome_platform.lua` (name, paths,
 features); screens ask `Platform.has(...)` / `Kit.deviceHas(...)` and reword their
 strings with `Platform.text` / `Kit.deviceText`. A PocketBook has no supervisor, no
 Recovery, no KPM or Jobman, no blocking of the maker's updates, keeps its own clock
-and zone, draws its own sleep screen, and gives khome no list of Wi-Fi networks
-(`NetConnect` joins a known one).
+and zone, and draws its own sleep screen. KOReader has no list of Wi-Fi networks
+there, so khome brings its own (`khome_pbwifi.lua`, below).
 
 ### Facts
 
@@ -296,6 +297,44 @@ author of the Washi home screen; EinkHome; KOReader issue #11742), **not checked
 known to have tried; what the monitor does when the home screen closes for a computer
 connection; whether a firmware update keeps `system/bin/bookshelf.app`; whether the
 device's busybox has `sha256sum` and a `tar` with gzip (backups need the latter).
+
+### Wi-Fi (seen on the owner's InkPad Lite, PB970, firmware U6.8.4644, 2026-12-01)
+
+`khome_pbwifi.lua` gives the PocketBook a list of networks and keeps Wi-Fi honest.
+What it relies on, all tried on that device:
+
+- `GetWiFiScanResults(NULL)` lists the networks in the air (quality 0..5, security);
+  `GetNetList(file)` writes the saved ones as `wifi.N.essid` / `wifi.N.security`;
+  `NetInfo()->name` and `GetNetState()` (2 = connected) say what is in use. These only
+  answer inside a running app: a separate process crashes on the first call.
+- `netagent net sel -s SSID` joins a saved network (about 2 s);
+  `netagent net add -s '"SSID"' -k '"password"'` joins a new one, saves it if that
+  worked, and exits with the firmware's error number (37 wrong password, 27 timeout;
+  up to about a minute). Unquoted, the password is refused (37). It can't add a network
+  without a password (`-k ""` fails, no `-k` crashes) and `-S` (hex name) crashes: an
+  open network is joined in the PocketBook's own `settings_wifi.app`, run with khome
+  waiting (taps are dropped for a second afterwards, then khome is drawn again).
+  `net_configurator.app` is no use: run by hand it scans, turns Wi-Fi *off* and exits.
+- netagent prints its arguments, the password too, on its error output: those
+  commands send all output to `/dev/null` and are never logged.
+- **The firmware turns Wi-Fi off after a few idle minutes unless the app calls
+  `NetMgrPing()`.** KOReader only pings when it turned Wi-Fi on itself, so a connection
+  the PocketBook made at start-up was dropped with nothing telling khome, which kept
+  showing Wi-Fi as on. khome now pings every 30 s whenever Wi-Fi is on, reports changes
+  (NetworkConnected / NetworkDisconnected), and joins the same network again when the
+  connection went without the owner turning Wi-Fi off (sleep, idle timer).
+- "Wi-Fi off" also powers the radio down (`WiFiPower(0)`): pbjb wraps `netagent` and
+  turns a plain `disconnect` into "later, when nothing uses the network".
+
+### Terminals (rooted PocketBooks, opt-in)
+
+khome runs as `reader` (uid 101), and `/dev/ptmx` is `root:root 0660`, re-made at every
+start: no terminal, and SSH logins without a shell. On a PocketBook rooted with pbjb
+(setuid `/mnt/secure/su`, which runs `su /bin/sh -c …` for any app without asking),
+**Settings → Apps and tools → Allow terminals** (`khome_pbterminals.lua`) sets
+`/dev/ptmx` to 666 and adds `/mnt/secure/etc/init.d/95-khome-ptmx.sh` (pbjb runs that
+folder at start-up) to do so again each time. Off removes khome's script only (it
+carries a marker) and sets 660 back. Not offered without `su`.
 
 ### Starting with the PocketBook, and never stranding
 

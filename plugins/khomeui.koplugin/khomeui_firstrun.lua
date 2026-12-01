@@ -157,7 +157,15 @@ function builders.wifi(wizard, index)
             local rows = {
                 Kit.textRow(_("Wi-Fi is for getting books and updates. Reading works without it.")),
             }
-            if Device:hasWifiToggle() and not Kit.deviceHas("network_list") then
+            if Device:hasWifiToggle() and not Kit.deviceHas("network_list") and require("khomeui_wifi").available() then
+                table.insert(rows, Quick.wifiRow(wizard.shell))
+                table.insert(rows, Kit.row{
+                    title = _("Choose a network"),
+                    subtitle = _("Shows the networks nearby. Tap yours and type its password."),
+                    chevron = true,
+                    on_tap = function() Kit.push(require("khomeui_wifi").page(wizard.shell)) end,
+                })
+            elseif Device:hasWifiToggle() and not Kit.deviceHas("network_list") then
                 table.insert(rows, Quick.wifiRow(wizard.shell))
                 table.insert(rows, Kit.textRow(Kit.deviceText(_("Turning Wi-Fi on joins a network the Kindle already knows. To join a new one, use the Kindle's own Wi-Fi settings."))))
             elseif Device:hasWifiToggle() then

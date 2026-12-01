@@ -120,6 +120,11 @@ Three buttons across the top open the tools that come with khome:
 
 - **Terminal**: a command line. It has its own row of keys (Esc, Tab, Ctrl, Alt,
   arrows) above the keyboard, and a Menu for everything else. Swipe to look back.
+- **Remote access (SSH)**: log in to the device from a computer on the same Wi-Fi.
+  It takes an SSH key; there is no password. Connect the device to your computer,
+  copy your public key file (the one ending in `.pub`) into its main folder, then tap
+  "Add the key" on this screen. Turn on "Remote access", and the screen shows what to
+  type on your computer (`ssh -p 2222 …`). Leave it off when you don't need it.
 - **Jobman**: a separate tool by KindleTweaks for looking after a jailbroken Kindle
   (remote access, battery health and more). khome closes while Jobman is open and
   returns when you leave it. If Jobman isn't installed, the button says so.
@@ -145,7 +150,7 @@ it, each marked Not installed, Installed, Update ready or Part of khome.
 | **About this Kindle** | Model, serial number, software versions, Wi-Fi address. Also **Show the welcome again**. |
 | **Updates** | khome's version, checking for and installing updates, and blocking Amazon's own updates. |
 | **Backup and restore** | Save your settings and reading history, or put a backup back. |
-| **Apps and tools** | Terminal, Jobman, add-ons, starting khome at boot, Recovery, the activity log, and KOReader's own screens. |
+| **Apps and tools** | Terminal, Jobman, remote access (SSH), add-ons, starting khome at boot, Recovery, the activity log, and KOReader's own screens. |
 | **Restart and power** | Sleep, restart khome, restart the Kindle, power off, or show the Kindle's own screen. |
 
 ### Sleep-screen pictures
@@ -209,8 +214,10 @@ different from a Kindle:
 
 - **The PocketBook's own screen** is always underneath. **Settings → Restart and power
   → Show the PocketBook's own screen** goes there; open khome from the apps to return.
-- **Wi-Fi:** khome turns Wi-Fi on and off. New networks are joined in the PocketBook's
-  own Wi-Fi settings.
+- **Wi-Fi:** **Settings → Wi-Fi → Choose a network** lists the networks nearby. Tap one
+  to join it (a new one asks for its password); tap a saved one to join it again or
+  forget it. A network without a password is joined in the PocketBook's own Wi-Fi
+  settings, which open when you tap it.
 - **The clock and time zone** are the PocketBook's. khome only asks whether you want
   3:45 PM or 15:45.
 - **The sleep screen** is the PocketBook's own, so there is no Sleep screen section.
@@ -219,6 +226,8 @@ different from a Kindle:
 - **Apps:** the PocketBook's own apps stay on its own screen. khome has no app manager
   there, no Jobman and no Recovery menu: the PocketBook's home screen does that job.
 - **The terminal** is only there on a PocketBook whose system allows one. Most don't.
+  On a PocketBook that has been opened up (rooted), **Settings → Apps and tools →
+  Allow terminals** turns it on; turning it off puts the PocketBook's setting back.
 - **Updates** are downloaded by khome itself (about 40 MB), checked, and installed
   when khome restarts. There is nothing about the maker's own updates: khome doesn't
   touch them.

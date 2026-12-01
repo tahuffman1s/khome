@@ -37,7 +37,11 @@ a `-- khome:` (Lua) or `# khome:` (sh/make) comment, and add a line to
   firmware is ever changed: khome only ever adds its own forwarder to the user's slot
   (`system/bin/bookshelf.app`), only when the owner turns that on, never ships it in a
   release, never replaces someone else's, and falls back to the PocketBook's own home
-  screen whenever anything is in doubt.
+  screen whenever anything is in doubt. The one exception, on a **rooted** PocketBook
+  only (pbjb's `su` present) and only when the owner turns on "Allow terminals": khome
+  makes `/dev/ptmx` openable and adds its own start-up script to the jailbreak's
+  folder (`/mnt/secure/etc/init.d/95-khome-ptmx.sh`); turning it off removes exactly
+  that and puts the firmware's setting back. khome never uses root otherwise.
 - **DRM and store terms.** Never strip, bypass or decrypt DRM; no DeACSM/DeDRM. Never
   scrape or automate a site whose terms forbid it. The store shows DRM-free titles only.
 - **Security.** Credentials live in `/var/local/khome/` with mode 600, never in logs.
@@ -45,9 +49,11 @@ a `-- khome:` (Lua) or `# khome:` (sh/make) comment, and add a line to
   no private place for an app (its storage is FAT): khome stores no credentials there.
 - khome has run on one real Kindle so far: the owner's Paperwhite, 11th generation
   ("PW5"), since 2026-11-29. The checklist in `docs/khome/DEVICE_TEST.md` has not been
-  worked through on it, and no other model has been tried. **khome has not run on any
-  PocketBook yet** (the owner has an InkPad Lite, PB970); what its start-at-boot relies
-  on is reported for other models only (`docs/khome/ARCHITECTURE.md`, PocketBook).
+  worked through on it, and no other model has been tried. khome also runs on the
+  owner's PocketBook InkPad Lite (PB970, firmware U6.8.4644, rooted with pbjb), starting
+  at boot, since 2026-11-29; its Wi-Fi facts were seen there (`docs/khome/ARCHITECTURE.md`,
+  PocketBook). No other PocketBook has been tried, and `DEVICE_TEST.md` section P has
+  not been worked through.
   Anything that touches a device is written defensively and listed there.
 
 ## One interface for everyone

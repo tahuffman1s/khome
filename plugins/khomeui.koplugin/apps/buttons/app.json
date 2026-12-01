@@ -1,0 +1,9 @@
+{
+  "id": "buttons",
+  "name": "Buttons",
+  "version": "1.0.0",
+  "description": "Choose what each button does.",
+  "author": "khome",
+  "icon": "buttons",
+  "order": 30
+}

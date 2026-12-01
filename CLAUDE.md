@@ -16,6 +16,7 @@ their state are in `PLAN.md`; every edit to upstream KOReader files is listed in
 | `platform/pocketbook/khome/` | PocketBook device side, POSIX sh: the launcher (`khome.app`), the boot forwarder (`bookshelf.app`), the "open with" forwarder |
 | `plugins/khome.koplugin/` | System features: device info, Wi-Fi, KPM apps, power, updates, file transfer. `khome_platform.lua` is the one place that knows what differs between a Kindle and a PocketBook |
 | `plugins/khomeui.koplugin/` | The interface: home, library, bottom bar, quick settings, Settings, first run, and the menu inside a book (`khomeui_reader.lua`). Also the shared UI kit (`khomekit.lua`) |
+| `plugins/khomeui.koplugin/apps/` | Built-in apps (Terminal, Remote access, Buttons, …): `app.json` + `main.lua` each, the same format as store apps (`khome_apps.lua`, `khome_appstore.lua`; repositories like `tahuffman1s/khome-apps`, a separate repo) |
 | `plugins/khomestore.koplugin/` | Store data: free catalogs (the only thing the Store tab shows today), plus a provider interface, DRM-free gate and mock provider kept for a future shop |
 | `plugins/inkterm.koplugin/` | Terminal: `vt.lua` (engine), `pty.lua` (shell), UI |
 | `resources/khome/` | Logo, icons |
@@ -47,6 +48,9 @@ a `-- khome:` (Lua) or `# khome:` (sh/make) comment, and add a line to
 - **Security.** Credentials live in `/var/local/khome/` with mode 600, never in logs.
   HTTPS with certificate checks. Downloads are verified with sha256. A PocketBook has
   no private place for an app (its storage is FAT): khome stores no credentials there.
+  On a **rooted** PocketBook only, a credential may live in `/mnt/secure/khome/` (ext2,
+  owned by khome's user, mode 700/600, made once through pbjb's `su`); without root, a
+  feature that needs one (the Reader Backdrop gallery) isn't offered.
 - khome has run on one real Kindle so far: the owner's Paperwhite, 11th generation
   ("PW5"), since 2026-11-29. The checklist in `docs/khome/DEVICE_TEST.md` has not been
   worked through on it, and no other model has been tried. khome also runs on the

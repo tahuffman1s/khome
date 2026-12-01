@@ -1,0 +1,9 @@
+{
+  "id": "remote",
+  "name": "Remote access",
+  "version": "1.0.0",
+  "description": "Log in from a computer, with an SSH key.",
+  "author": "khome",
+  "icon": "remote",
+  "order": 20
+}

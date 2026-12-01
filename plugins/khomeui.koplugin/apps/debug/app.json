@@ -1,0 +1,9 @@
+{
+  "id": "debug",
+  "name": "Debug mode",
+  "version": "1.0.0",
+  "description": "For developers: work on khome from a computer.",
+  "author": "khome",
+  "icon": "debug",
+  "order": 80
+}

@@ -223,7 +223,11 @@ different from a Kindle:
   settings, which open when you tap it.
 - **The clock and time zone** are the PocketBook's. khome only asks whether you want
   3:45 PM or 15:45.
-- **The sleep screen** is the PocketBook's own, so there is no Sleep screen section.
+- **Sleep, power-off and start-up pictures:** the **Sleep pictures** app (Apps tab)
+  sets what the PocketBook shows while asleep, switched off and starting, from your
+  own pictures (or a different one each time it sleeps). For the sleep picture, choose
+  the theme **khome** once in the PocketBook's own settings (Personalize, Theme): it
+  is your theme with your picture in it. "The PocketBook's own" puts each one back.
 - **With a cable:** plug in and choose the computer connection when the PocketBook
   asks. khome closes while the computer uses the storage. Books can go in any folder.
 - **Apps:** the PocketBook's own apps stay on its own screen. khome has no app manager

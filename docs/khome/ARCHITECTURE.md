@@ -326,6 +326,22 @@ What it relies on, all tried on that device:
 - "Wi-Fi off" also powers the radio down (`WiFiPower(0)`): pbjb wraps `netagent` and
   turns a plain `disconnect` into "later, when nothing uses the network".
 
+### Sleep, power-off and start-up pictures (seen on the PB970, U6.8.4644)
+
+`khome_pblogos.lua`. Switched off / starting: `global.cfg` names
+`system/logo/{offlogo,bootlogo}/<name>.bmp` on the storage (825×1200 grayscale BMP);
+khome renders the owner's picture into an 8-bit BMP over that file, keeping the
+original as `<name>.bmp.khome-original`. The power-off picture is **not** the sleep
+picture (tried). Asleep: the task manager draws `taskmgr_lock_background` (and
+`_landscape`) from the theme (`/ebrmain/themes/Line.pbt`). A `.pbt` is
+`"PocketBookTheme\1"`, u32 index end, u32 cfg size, u32 cfg offset, u32 cfg packed, an
+index (u32 size, u32 offset, u32 packed, name, padded to 4) and zlib-compressed
+resources; a picture is u16 width, height, depth (8, or 0x8008 with a 1-bit mask),
+bytes per row, then rows. khome writes `system/themes/khome.pbt`, the theme in use with
+the two backgrounds replaced; the owner chooses it once. The firmware reads it again
+after `NotifyConfigChanged()` (tried), so a new picture shows at the next sleep.
+`global.cfg` carries a checksum and is never written.
+
 ### Terminals (rooted PocketBooks, opt-in)
 
 khome runs as `reader` (uid 101), and `/dev/ptmx` is `root:root 0660`, re-made at every
@@ -335,6 +351,24 @@ start: no terminal, and SSH logins without a shell. On a PocketBook rooted with 
 `/dev/ptmx` to 666 and adds `/mnt/secure/etc/init.d/95-khome-ptmx.sh` (pbjb runs that
 folder at start-up) to do so again each time. Off removes khome's script only (it
 carries a marker) and sets 660 back. Not offered without `su`.
+
+## Apps and the app store
+
+The Apps tab is a grid of apps (`khome_apps.lua`). An app is a folder with `app.json`
+(id, name, version, icon, devices, min_khome, order) and `main.lua` returning
+`{ open(ctx), available(ctx) }`; ctx gives the app its manifest, folder, the shell,
+the UI kit and its own settings. Built-in apps live in
+`plugins/khomeui.koplugin/apps/`; installed ones in `<KOReader data>/khome-apps/`.
+A downloaded app can't take a built-in's id.
+
+`khome_appstore.lua` reads each repository's `apps.json` (for `owner/name`:
+`https://github.com/owner/name/releases/latest/download/apps.json`), keeps only
+well-formed entries (https URLs, 64-hex sha256), downloads with khome_selfupdate's
+HTTPS client, checks size and sha256, unpacks with libarchive refusing absolute paths,
+`..`, links and oversize archives, checks the unpacked `app.json` names the same id and
+version, then swaps the folder in. The repository format and the release workflow are
+in the separate `tahuffman1s/khome-apps` repository (a GitHub template). Apps run inside
+khome with its rights; adding a repository other than khome's own asks first.
 
 ### Debug mode (any device)
 

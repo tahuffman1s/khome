@@ -60,6 +60,16 @@ function khome:init()
     require("khome_debug").startIfEnabled()
 end
 
+-- Waking up: on a PocketBook, the next sleep picture when the owner wants a new one
+-- each time (khome_pblogos). Once per wake, whichever khome screen hears it first.
+local last_wake = 0
+function khome:onResume()
+    if Platform.isPocketBook() and os.time() - last_wake > 5 then
+        last_wake = os.time()
+        UIManager:scheduleIn(2, function() require("khome_pblogos").afterWake() end)
+    end
+end
+
 function khome:onDispatcherRegisterActions()
     Dispatcher:registerAction("khome_info", {
         category = "none", event = "khomeShowInfo", title = D(_("Kindle info")), device = true,

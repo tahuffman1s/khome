@@ -394,7 +394,7 @@ end
 -- The tab: every app as a tile, like a phone's home screen
 
 -- How far apart tiles are, in millimetres: four across a 6" Kindle, more on a big screen.
-Apps.TILE_MM = 26
+Apps.TILE_MM = 22
 
 --- The page of the app manager: looking for apps, updating, and every app it knows.
 function Apps.getAppsPage(shell)
@@ -422,24 +422,27 @@ function Apps.getAppsPage(shell)
     }
 end
 
---- The tiles, in order: khome's own tools, the installed apps, then "Get apps".
--- Each is { title, icon or nil, badge, on_tap, on_hold }.
+--[[
+The tiles, in order: khome's apps (built-in, then installed from the store; khome_apps),
+then apps installed with the Kindle's package manager, then "Get apps" (the store).
+Each is { title, icon or icon_file, badge, on_tap, on_hold }.
+--]]
 function Apps.tiles(shell)
     local tiles = {}
-    if Apps.terminalAvailable() then
-        table.insert(tiles, { title = _("Terminal"), icon = "terminal", on_tap = function() Apps.openTerminal(shell) end })
+    local KApps = mod("khome_apps")
+    local Store = mod("khome_appstore")
+    for _i, m in ipairs(KApps and KApps.list(shell) or {}) do
+        table.insert(tiles, {
+            title = m.name, icon = m.icon, icon_file = m.icon_file,
+            on_tap = function()
+                local ok, why = KApps.open(m, shell)
+                if not ok then Kit.error(why, _("Update or remove the app in Get apps.")) end
+            end,
+            on_hold = (not m.builtin and Store) and function()
+                Kit.push(require("khomeui_appstore").installedPage(shell, m))
+            end or nil,
+        })
     end
-    if Apps.remoteAccessAvailable() then
-        table.insert(tiles, { title = _("Remote access"), icon = "remote", on_tap = function() Kit.push(Apps.remoteAccessPage()) end })
-    end
-    if Kit.deviceHas("jobman") then
-        table.insert(tiles, { title = _("Jobman"), icon = "jobman", on_tap = function() Apps.openJobman(shell) end })
-    end
-    local ButtonsApp = require("khomeui_buttons")
-    if ButtonsApp.available() then
-        table.insert(tiles, { title = _("Buttons"), icon = "buttons", on_tap = function() Kit.push(ButtonsApp.page()) end })
-    end
-    table.insert(tiles, { title = _("Add-ons"), icon = "addons", on_tap = function() Kit.push(Apps.addonsPage()) end })
     local KPM = mod("khome_kpm")
     local plugin = khomePlugin(shell)
     local manager = Kit.deviceHas("kpm") and KPM and plugin and KPM.isInstalled()
@@ -457,35 +460,91 @@ function Apps.tiles(shell)
             end
         end
     end
-    if Kit.deviceHas("kpm") then
+    if Store then
+        table.insert(tiles, { title = _("Get apps"), icon = "getapps",
+            on_tap = function() Kit.push(require("khomeui_appstore").page(shell)) end })
+    elseif Kit.deviceHas("kpm") then
         table.insert(tiles, { title = _("Get apps"), icon = "getapps", on_tap = function() Kit.push(Apps.getAppsPage(shell)) end })
     end
     return tiles
 end
 
---- How many tiles across and down fit in width x height.
-function Apps.tileGrid(width, height)
+-- ----------------------------------------------------------------------------
+-- Debug mode (a built-in app)
+
+function Apps.debugAvailable()
+    return mod("khome_debug") ~= nil and Apps.remoteAccessAvailable()
+end
+
+function Apps.debugPage()
+    local Debug = mod("khome_debug")
+    return Kit.Page:new{
+        title = _("Debug mode"),
+        rows = function()
+            return {
+                Kit.textRow(_("For developers working on khome. A computer with your SSH key can see and use the screen and run checks inside khome.")),
+                Kit.toggleRow{
+                    title = _("Debug mode"),
+                    subtitle = _("Turns Remote access on and keeps the device from switching itself off. Leave it off otherwise: it uses more battery."),
+                    checked_func = function() return Debug.enabled() end,
+                    on_change = function(on)
+                        local ok, why, todo = Debug.setEnabled(on)
+                        if not ok then Kit.error(why, todo or _("Open Remote access and turn it on.")) end
+                    end,
+                },
+                Kit.textRow(_("On the computer: tools/khome-tests/device.sh in khome's source, for example \"device.sh view\" to see the screen in a browser.")),
+            }
+        end,
+    }
+end
+
+--- How many tiles across and down fit in width x height, and how tall a row is. Rows
+-- are packed from the top (a short list doesn't spread over the whole screen).
+function Apps.tileGrid(width, height, label_lines)
     local columns = math.max(3, math.min(6, math.floor(width / Kit.mm(Apps.TILE_MM))))
     local cell_w = math.floor(width / columns)
-    local cell_h = math.floor(cell_w * 1.3)
+    local line_h = Kit.text("Ag", "small"):getSize().h
+    -- The square, a little room, and the lines its name and note need.
+    local cell_h = math.max(math.floor(cell_w * 0.7) + Kit.pad() + (label_lines or 3) * line_h, Kit.touch_size() * 2)
     local rows = math.max(1, math.floor(height / cell_h))
-    return columns, rows
+    return columns, rows, cell_h
+end
+
+--- How many lines the tiles' names and notes need: 1, 2 when a name wraps, +1 for a note.
+function Apps.labelLines(tiles, width)
+    local columns = math.max(3, math.min(6, math.floor(width / Kit.mm(Apps.TILE_MM))))
+    local label_w = math.floor(width / columns) - Kit.pad()
+    local lines, note = 1, false
+    for _i, tile in ipairs(tiles) do
+        if tile.badge then note = true end
+        if lines < 2 then
+            local probe = Kit.text(tile.title, "small", { width = label_w, wrap = true })
+            if probe:getAllLineCount() > 1 then lines = 2 end
+            probe:free()
+        end
+    end
+    return lines + (note and 1 or 0)
 end
 
 function Apps.build(shell, width, height)
     local pad = Kit.pad()
-    local columns, rows = Apps.tileGrid(width, height - pad)
     local tiles = Apps.tiles(shell)
+    local lines = Apps.labelLines(tiles, width)
+    local columns, rows, cell_h = Apps.tileGrid(width, height - pad, lines)
+    local pager = 0
     if #tiles > columns * rows then
-        columns, rows = Apps.tileGrid(width, height - pad - Kit.pagerHeight())
+        pager = Kit.pagerHeight()
+        columns, rows, cell_h = Apps.tileGrid(width, height - pad - pager, lines)
     end
     local group = VerticalGroup:new{ align = "left" }
     table.insert(group, CenterContainer:new{ dimen = Geom:new{ w = width, h = pad }, Kit.text(" ", "small") })
     table.insert(group, Kit.Grid:new{
-        width = width, height = height - pad, items = tiles, columns = columns, rows = rows,
+        width = width, height = (pager > 0) and (height - pad) or math.min(height - pad, rows * cell_h),
+        items = tiles, columns = columns, rows = rows,
         cell = function(tile, w, h)
             return Kit.appTile{
-                title = tile.title, icon = tile.icon, badge = tile.badge,
+                title = tile.title, icon = tile.icon, icon_file = tile.icon_file, badge = tile.badge,
+                label_lines = lines,
                 width = w, height = h, on_tap = tile.on_tap, on_hold = tile.on_hold,
             }
         end,

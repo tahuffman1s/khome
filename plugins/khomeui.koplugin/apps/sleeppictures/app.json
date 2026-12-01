@@ -1,0 +1,9 @@
+{
+  "id": "sleeppictures",
+  "name": "Sleep pictures",
+  "version": "1.0.0",
+  "description": "Your own pictures for the sleep screen, and a free gallery.",
+  "author": "khome",
+  "icon": "sleep",
+  "order": 40
+}

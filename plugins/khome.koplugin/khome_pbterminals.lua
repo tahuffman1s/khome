@@ -19,6 +19,7 @@ and does not try. Nothing of the firmware itself is touched either way.
     Terms.offered()        -- a rooted PocketBook: show the switch
     Terms.enabled()        -- is the start-up script there?
     Terms.setEnabled(on)   -- true, or false and a sentence
+    Terms.privateDir()     -- a private folder for secrets (rooted only), or nil
 
 Paths can be overridden for tests: KHOME_PB_SU, KHOME_PB_INITD, KHOME_PB_PTMX.
 --]]
@@ -67,6 +68,39 @@ end
 local function asRoot(cmd)
     local rc = os.execute(string.format("%s /bin/sh -c %s >/dev/null 2>&1", C.shellQuote(su()), C.shellQuote(cmd)))
     return rc == 0 or rc == true
+end
+
+--[[
+A private folder on a rooted PocketBook: /mnt/secure/khome (ext2, not on the storage a
+computer sees), owned by khome's own user, mode 700. Made once through the jailbreak's
+su. Returns its path, or nil when there is no such place (an unrooted PocketBook): then
+khome keeps no secret there at all. `create` false only asks.
+--]]
+Terms.PRIVATE_DIR = "/mnt/secure/khome"
+
+function Terms.privateDir(create)
+    local dir = os.getenv("KHOME_PB_PRIVATE_DIR") or Terms.PRIVATE_DIR
+    local lfs = require("libs/libkoreader-lfs")
+    local function usable()
+        if lfs.attributes(dir, "mode") ~= "directory" then return false end
+        local probe = dir .. "/.khome-probe"
+        local f = io.open(probe, "w")
+        if not f then return false end
+        f:close()
+        os.remove(probe)
+        return true
+    end
+    if usable() then return dir end
+    if create == false or not (Platform.isPocketBook() and C.exists(su())) then return nil end
+    local uid = C.popen("id -u"):match("^(%d+)")
+    if not uid then return nil end
+    asRoot(string.format("mkdir -p %s && chown %s %s && chmod 700 %s",
+        C.shellQuote(dir), uid, C.shellQuote(dir), C.shellQuote(dir)))
+    if usable() then
+        logger.info("khome: private folder made at", dir)
+        return dir
+    end
+    return nil
 end
 
 function Terms.setEnabled(on)

@@ -75,6 +75,37 @@ describe("khome terminals on a rooted PocketBook", function()
         assert.is_true(Terms.setEnabled(false)) -- already off: fine
     end)
 
+    it("makes a private folder for secrets through su, owned by khome, and keeps the key there", function()
+        ffi.C.setenv("KHOME_PB_PRIVATE_DIR", tmp .. "/secure-khome", 1)
+        assert.is_nil(Terms.privateDir(false)) -- only asking: not made
+        local dir = Terms.privateDir()
+        assert.are.equal(tmp .. "/secure-khome", dir)
+        assert.are.equal("rwx------", lfs.attributes(dir, "permissions"))
+        package.loaded["khome_readerbackdrop"] = nil
+        local RB = require("khome_readerbackdrop")
+        assert.is_true(RB.canKeepKey())
+        assert.is_true(RB.setKey("abcdef123456"))
+        assert.are.equal(dir .. "/readerbackdrop.key", RB.keyPath(false))
+        assert.are.equal("rw-------", lfs.attributes(dir .. "/readerbackdrop.key", "permissions"))
+        assert.are.equal("abcdef123456", RB.getKey())
+        RB.clearKey()
+        assert.is_false(RB.hasKey())
+        ffi.C.unsetenv("KHOME_PB_PRIVATE_DIR")
+    end)
+
+    it("keeps no key at all on a PocketBook without root", function()
+        ffi.C.setenv("KHOME_PB_PRIVATE_DIR", tmp .. "/no-secure", 1)
+        ffi.C.setenv("KHOME_PB_SU", tmp .. "/no-su", 1)
+        package.loaded["khome_readerbackdrop"] = nil
+        local RB = require("khome_readerbackdrop")
+        assert.is_false(RB.canKeepKey())
+        assert.is_nil(RB.keyPath())
+        assert.is_false(RB.setKey("abcdef123456"))
+        assert.is_false(RB.hasKey())
+        ffi.C.setenv("KHOME_PB_SU", tmp .. "/su", 1)
+        ffi.C.unsetenv("KHOME_PB_PRIVATE_DIR")
+    end)
+
     it("never removes a start-up script that isn't khome's", function()
         local f = assert(io.open(Terms.scriptPath(), "w"))
         f:write("#!/bin/sh\necho someone else's\n")

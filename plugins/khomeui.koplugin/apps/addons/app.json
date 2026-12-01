@@ -1,0 +1,9 @@
+{
+  "id": "addons",
+  "name": "Add-ons",
+  "version": "1.0.0",
+  "description": "Turn extra features on or off.",
+  "author": "khome",
+  "icon": "addons",
+  "order": 90
+}

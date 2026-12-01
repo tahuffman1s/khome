@@ -294,7 +294,6 @@ function Settings.sleepPage()
     return Kit.Page:new{
         title = _("Sleep screen"),
         rows = function(page)
-            local Sleep = require("khomeui_sleeppics")
             local Pics = mod("khome_sleeppics")
             local count = Pics and #Pics.list() or 0
             local items = {
@@ -330,21 +329,7 @@ function Settings.sleepPage()
                     checked_func = function() return G_reader_settings:isTrue("screensaver_stretch_images") end,
                     on_change = function(on) G_reader_settings:saveSetting("screensaver_stretch_images", on) end,
                 },
-                Kit.sectionHeader(_("Sleep-screen pictures")),
-                Kit.row{
-                    title = _("My pictures"),
-                    subtitle = D(_("The pictures on this Kindle. Tap one to remove it.")),
-                    value = Pics and Pics.countText(count) or nil,
-                    chevron = true,
-                    on_tap = function() Kit.push(Sleep.myPicturesPage()) end,
-                },
-                Kit.row{
-                    title = _("Pictures from Reader Backdrop"),
-                    subtitle = _("A free gallery of sleep-screen pictures. Needs Wi-Fi and your own free key."),
-                    chevron = true,
-                    on_tap = function() Sleep.openReaderBackdrop() end,
-                },
-                Kit.textRow(_("You can also send your own pictures with Send books over Wi-Fi, or copy them into the screensavers folder from a computer.")),
+                Kit.textRow(_("Your own pictures and the free gallery are in the Sleep pictures app, on the Apps tab.")),
             }
             return rows
         end,
@@ -680,25 +665,10 @@ function Settings.toolsPage(shell)
     return Kit.Page:new{
         title = _("Apps and tools"),
         rows = function(page)
-            local rows = {}
+            local rows = {
+                Kit.textRow(_("Terminal, Remote access, Buttons and the other tools are on the Apps tab.")),
+            }
             local System = mod("khome_system")
-            local terminal = require("khomeui_apps").terminalAvailable()
-            if terminal then
-                table.insert(rows, Kit.row{
-                    title = _("Terminal"),
-                    subtitle = _("A command line, for people who want one."),
-                    chevron = true,
-                    on_tap = function() require("khomeui_apps").openTerminal(shell) end,
-                })
-            end
-            if has("jobman") then
-                table.insert(rows, Kit.row{
-                    title = _("Jobman"),
-                    subtitle = _("Remote access (SSH), battery health and more. By KindleTweaks."),
-                    chevron = true,
-                    on_tap = function() require("khomeui_apps").openJobman(shell) end,
-                })
-            end
             -- A rooted PocketBook: terminals are the owner's choice (khome_pbterminals).
             local Terms = mod("khome_pbterminals")
             if Terms and Terms.offered() then
@@ -722,32 +692,6 @@ function Settings.toolsPage(shell)
                     end,
                 })
             end
-            if require("khomeui_apps").remoteAccessAvailable() then
-                table.insert(rows, Kit.row{
-                    title = _("Remote access (SSH)"),
-                    subtitle = _("Log in from a computer, with a key."),
-                    chevron = true,
-                    on_tap = function() Kit.push(require("khomeui_apps").remoteAccessPage()) end,
-                })
-            end
-            local Debug = mod("khome_debug")
-            if Debug and require("khomeui_apps").remoteAccessAvailable() then
-                table.insert(rows, Kit.toggleRow{
-                    title = _("Debug mode"),
-                    subtitle = _("For developers: a computer with your SSH key can see and use the screen and run checks inside khome. Turns Remote access on and keeps the device awake. Leave it off otherwise."),
-                    checked_func = function() return Debug.enabled() end,
-                    on_change = function(on)
-                        local ok, why, todo = Debug.setEnabled(on)
-                        if not ok then Kit.error(why, todo or _("Open Remote access and turn it on.")) end
-                    end,
-                })
-            end
-            table.insert(rows, Kit.row{
-                title = _("Add-ons"),
-                subtitle = _("Turn extra features on or off."),
-                chevron = true,
-                on_tap = function() Kit.push(require("khomeui_apps").addonsPage()) end,
-            })
             local boot = has("boot") and System and System.startsAtBoot() or "not_installed"
             if boot == "other" then
                 table.insert(rows, Kit.textRow(_("Another home screen is installed on this PocketBook, so khome can't start with it. khome leaves that home screen alone.")))

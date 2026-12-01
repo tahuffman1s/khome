@@ -49,9 +49,18 @@ RB.CA_FILE = "data/ca-bundle.crt"
 -- ----------------------------------------------------------------------------
 -- The key
 
---- Where the key is kept: outside the USB-visible area on a Kindle.
-function RB.keyPath()
+--[[
+Where the key is kept: never on storage a computer can read. On a Kindle, /var/local;
+on a PocketBook only its rooted private folder (khome_pbterminals.privateDir), and
+nowhere at all without root: there the gallery isn't offered (RB.canKeepKey()).
+`create` false: don't make the PocketBook's folder, only find it.
+--]]
+function RB.keyPath(create)
     if os.getenv("KHOME_RB_KEY_FILE") then return os.getenv("KHOME_RB_KEY_FILE") end
+    if require("khome_platform").isPocketBook() then
+        local dir = require("khome_pbterminals").privateDir(create)
+        return dir and (dir .. "/readerbackdrop.key") or nil
+    end
     if C.exists(P.var_local) and C.exists(P.us) then
         return P.var_local .. "/khome/readerbackdrop.key"
     end
@@ -85,8 +94,16 @@ local function writePrivate(path, data)
     return true
 end
 
+--- Is there a private place for the key here? (A PocketBook without root has none.)
+function RB.canKeepKey()
+    if not require("khome_platform").isPocketBook() then return true end
+    local Terms = require("khome_pbterminals")
+    return Terms.privateDir(false) ~= nil or Terms.offered()
+end
+
 function RB.getKey()
-    return RB.cleanKey(C.readFirstLine(RB.keyPath()) or "")
+    local path = RB.keyPath(false)
+    return path and RB.cleanKey(C.readFirstLine(path) or "") or nil
 end
 
 function RB.hasKey()
@@ -98,12 +115,15 @@ function RB.setKey(text)
     local key = RB.cleanKey(text)
     if not key then return false end
     RB._pages = nil
-    return writePrivate(RB.keyPath(), key .. "\n")
+    local path = RB.keyPath()
+    if not path then return false end
+    return writePrivate(path, key .. "\n")
 end
 
 function RB.clearKey()
     RB._pages = nil
-    os.remove(RB.keyPath())
+    local path = RB.keyPath(false)
+    if path then os.remove(path) end
 end
 
 --- Folders where a key file copied over USB may be.

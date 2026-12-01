@@ -114,10 +114,23 @@ end
 
 --- The command that downloads `url` to `out`: https only, certificates checked (against
 -- the authorities KOReader ships, when they are there), limited in time and size.
+--[[
+Is the curl here built on NSS (a PocketBook's is: "libcurl/7.82.0 NSS/3.30.2")? NSS
+can't load a PEM bundle given with --cacert (curl fails with 77), so such a curl checks
+certificates against the system's own authorities instead (still checked).
+--]]
+local nss
+function Pics.curlUsesNss()
+    if nss == nil then nss = C.popen("curl --version"):find("NSS/", 1, true) ~= nil end
+    return nss
+end
+
 function Pics.fetchCommand(url, out)
     local ca = ""
     local bundle = lfs.currentdir() .. "/data/ca-bundle.crt"
-    if lfs.attributes(bundle, "mode") == "file" then ca = " --cacert " .. C.shellQuote(bundle) end
+    if lfs.attributes(bundle, "mode") == "file" and not Pics.curlUsesNss() then
+        ca = " --cacert " .. C.shellQuote(bundle)
+    end
     return string.format("curl -fsSL --proto '=https' --proto-redir '=https'%s --connect-timeout 20 --max-time %d --max-filesize %d -o %s %s",
         ca, Pics.TIMEOUT, Pics.MAX_BYTES, C.shellQuote(out), C.shellQuote(url))
 end

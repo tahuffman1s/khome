@@ -102,6 +102,17 @@ describe("khome sleep-screen pictures", function()
             assert.truthy(cmd:find("-o '/tmp/out file' 'https://utfs.io/f/abc'", 1, true))
         end)
 
+        it("checks certificates with the system's authorities when curl can't load a bundle (NSS)", function()
+            local orig = Pics.curlUsesNss
+            Pics.curlUsesNss = function() return true end
+            local cmd = Pics.fetchCommand("https://utfs.io/f/abc", "/tmp/out")
+            Pics.curlUsesNss = orig
+            assert.falsy(cmd:find("--cacert", 1, true))
+            assert.falsy(cmd:find("-k ", 1, true))
+            assert.falsy(cmd:find("--insecure", 1, true))
+            assert.truthy(cmd:find("--proto '=https'", 1, true))
+        end)
+
         it("turn a title into a safe file name", function()
             assert.are.equal("Black cat with Sorry I'm Booked text", Pics.safeStem('Black cat with "Sorry I\'m Booked" text'))
             assert.are.equal("etc passwd", Pics.safeStem("../../etc/passwd"))

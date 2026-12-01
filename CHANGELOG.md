@@ -3,7 +3,7 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## Unreleased
+## 0.3.0 (2026-12-01)
 
 - **Remote access (SSH)** in Settings, Apps and tools, on a Kindle and a PocketBook:
   log in from a computer on the same Wi-Fi with an SSH key (there is no password).
@@ -23,6 +23,19 @@ copies a version's section into its release notes.
   logins work. Off unless you turn it on. The Terminal no longer shows where it can't
   open.
 
+- **Sleep, power-off and start-up pictures on a PocketBook** (the Sleep pictures app):
+  choose one of your pictures (or a different one each time it sleeps) for while it
+  sleeps, and for while it's switched off or starting; "The PocketBook's own" puts its
+  pictures back. The sleep picture lives in a theme, so khome makes one called
+  "khome" (a copy of yours with the picture swapped): choose it once in the
+  PocketBook's settings, Personalize, Theme.
+- **Apps and an app store.** Everything on the Apps tab is now an app: Terminal,
+  Remote access, Buttons, Sleep pictures, Debug mode, Jobman (Kindle) and Add-ons are
+  built in (their rows left Settings), and **Get apps** installs more from
+  repositories: khome's own (`tahuffman1s/khome-apps`) is always there, and you can
+  add others as `owner/name` after a warning. Downloads are checked against the
+  sha256 their repository publishes; hold an installed app's tile to see where it came
+  from or remove it. Making apps and repositories: see the khome-apps README.
 - **Buttons** (a new app on the Apps tab): choose what each button does for a press,
   double press, triple press and hold, at home and in a book: next or previous page,
   Home, the reading menu, Quick settings, the frontlight, a screen refresh, sleep or

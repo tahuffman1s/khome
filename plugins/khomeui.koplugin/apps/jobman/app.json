@@ -1,0 +1,9 @@
+{
+  "id": "jobman",
+  "name": "Jobman",
+  "version": "1.0.0",
+  "description": "Remote access, battery health and more. By KindleTweaks.",
+  "author": "khome",
+  "icon": "jobman",
+  "order": 50
+}

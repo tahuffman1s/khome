@@ -74,10 +74,11 @@ end
 -- ----------------------------------------------------------------------------
 -- My pictures
 
-function Sleep.myPicturesPage()
+--- My pictures. With `on_pick(item)`, tapping a picture picks it instead of removing it.
+function Sleep.myPicturesPage(on_pick)
     local grid_page = 1
     return Kit.Page:new{
-        title = _("My sleep-screen pictures"),
+        title = on_pick and _("Choose a picture") or _("My sleep-screen pictures"),
         build = function(page, width, height)
             local Pics = mod("khome_sleeppics")
             local pad = Kit.pad()
@@ -89,7 +90,8 @@ function Sleep.myPicturesPage()
                         "body", { wrap = true, align = "center", width = width - 6 * pad }),
                 }
             end
-            local note = Kit.text(T(_("%1. Tap a picture to remove it."), Pics.countText(#list)), "small",
+            local note = Kit.text(on_pick and _("Tap the picture to use.")
+                    or T(_("%1. Tap a picture to remove it."), Pics.countText(#list)), "small",
                 { width = width - 2 * pad, align = "center" })
             local note_h = note:getSize().h + pad
             local columns, rows = Sleep.gridFor(width, height - note_h - Kit.pagerHeight())
@@ -105,6 +107,11 @@ function Sleep.myPicturesPage()
                         return tile{
                             title = titleOf(item.name), image = item.path, width = w, height = h,
                             on_tap = function()
+                                if on_pick then
+                                    Kit.pop()
+                                    on_pick(item)
+                                    return
+                                end
                                 Kit.confirm{
                                     text = T(_("Remove “%1” from your sleep-screen pictures?"), titleOf(item.name)),
                                     ok_text = _("Remove"),
@@ -384,6 +391,126 @@ function Sleep.openReaderBackdrop()
     else
         Kit.push(Sleep.keyPage(browse))
     end
+end
+
+--- The Sleep pictures app (Apps tab): your pictures and the Reader Backdrop gallery.
+-- A PocketBook's own pictures (khome_pblogos): asleep, switched off, starting.
+local TITLES = {
+    sleep = _("While asleep"), off = _("While switched off"), boot = _("While starting"),
+}
+local SUBTITLES = {
+    sleep = _("What the PocketBook shows when it sleeps."),
+    off = _("What the PocketBook shows when it is switched off."),
+    boot = _("What the PocketBook shows while it starts."),
+}
+
+local function pocketbookRows(page, rows)
+    local Logos = mod("khome_pblogos")
+    if not (Logos and Kit.deviceIs("pocketbook")) then return end
+    local function apply(kind, item)
+        local busy = Kit.busy(_("Making the picture…"))
+        local ok, why = Logos.use(kind, item.path)
+        busy:close()
+        if not ok then Kit.error(why, _("Try another picture.")) end
+        page:update()
+    end
+    local function choose(kind)
+        local items = {
+            { _("One of my pictures"), "pick" },
+            { _("The PocketBook's own"), "own" },
+        }
+        if kind == "sleep" then table.insert(items, 2, { _("A different one each time"), "rotate" }) end
+        local current = Logos.isCustom(kind) and (kind == "sleep" and Logos.rotating() and "rotate" or "pick") or "own"
+        Kit.choice{
+            title = TITLES[kind],
+            items = items, value = current,
+            on_choose = function(v)
+                local Pics = mod("khome_sleeppics")
+                local count = Pics and #Pics.list() or 0
+                if v == "own" then
+                    local ok, why = Logos.restore(kind)
+                    if not ok then Kit.error(why, _("Restart the PocketBook and try again.")) end
+                    page:update()
+                elseif count == 0 then
+                    Kit.message(_("There are no pictures yet. Get some from Reader Backdrop below, or send your own with Send books over Wi-Fi."))
+                elseif v == "rotate" then
+                    Logos.setRotating(true)
+                    local busy = Kit.busy(_("Making the picture…"))
+                    Logos.next()
+                    busy:close()
+                    page:update()
+                else
+                    if kind == "sleep" then Logos.setRotating(false) end
+                    Kit.push(Sleep.myPicturesPage(function(item) apply(kind, item) end))
+                end
+            end,
+        }
+    end
+    local function value(kind)
+        if not Logos.isCustom(kind) then return _("The PocketBook's own") end
+        if kind == "sleep" and Logos.rotating() then return _("A different one each time") end
+        return _("Your picture")
+    end
+    for _i, kind in ipairs(Logos.KINDS) do
+        if Logos.available(kind) then
+            table.insert(rows, Kit.row{
+                title = TITLES[kind],
+                subtitle = SUBTITLES[kind],
+                value = value(kind),
+                chevron = true,
+                on_tap = function() choose(kind) end,
+            })
+            if kind == "sleep" and Logos.isCustom("sleep") and not Logos.themeChosen() then
+                table.insert(rows, Kit.textRow(_("One more step: in the PocketBook's own settings, open Personalize, then Theme, and choose \"khome\". The sleep picture comes from that theme.")))
+            end
+        end
+    end
+    table.insert(rows, Kit.sectionHeader(_("Pictures")))
+end
+
+--- Can the Sleep pictures app do anything here?
+function Sleep.appAvailable()
+    if Kit.deviceHas("sleep_screen") then return true end
+    local Logos = mod("khome_pblogos")
+    return Logos ~= nil and Kit.deviceIs("pocketbook")
+        and (Logos.available("sleep") or Logos.available("off") or Logos.available("boot"))
+end
+
+function Sleep.appPage()
+    local Pics = mod("khome_sleeppics")
+    local page
+    page = Kit.Page:new{
+        title = _("Sleep pictures"),
+        rows = function()
+            local count = Pics and #Pics.list() or 0
+            local rows = {}
+            pocketbookRows(page, rows)
+            for _i, row in ipairs{
+                Kit.row{
+                    title = _("My pictures"),
+                    subtitle = Kit.deviceText(_("The pictures on this Kindle. Tap one to remove it.")),
+                    value = Pics and Pics.countText(count) or nil,
+                    chevron = true,
+                    on_tap = function() Kit.push(Sleep.myPicturesPage()) end,
+                },
+                (function()
+                    local RB = mod("khome_readerbackdrop")
+                    if RB and not RB.canKeepKey() then return nil end
+                    return Kit.row{
+                        title = _("Pictures from Reader Backdrop"),
+                        subtitle = _("A free gallery of sleep-screen pictures. Needs Wi-Fi and your own free key."),
+                        chevron = true,
+                        on_tap = function() Sleep.openReaderBackdrop() end,
+                    }
+                end)() or Kit.textRow(_("The Reader Backdrop gallery needs a private place for its key, which this PocketBook doesn't have.")),
+                Kit.textRow(_("You can also send your own pictures with Send books over Wi-Fi, or copy them into the screensavers folder from a computer.")),
+                Kit.textRow(Kit.deviceIs("pocketbook") and _("Choose above what the PocketBook shows.")
+                    or _("To show them while the device sleeps, choose \"Your pictures\" in Settings, Sleep screen.")),
+            } do table.insert(rows, row) end
+            return rows
+        end,
+    }
+    return page
 end
 
 return Sleep

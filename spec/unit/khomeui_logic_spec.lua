@@ -207,7 +207,7 @@ describe("khome interface logic", function()
         it("lays out app tiles four across a Kindle and more across a bigger screen", function()
             local columns = Apps.tileGrid(Kit.mm(105), Kit.mm(140))
             assert.are.equal(4, columns)
-            assert.are.equal(5, (Apps.tileGrid(Kit.mm(140), Kit.mm(190))))
+            assert.are.equal(6, (Apps.tileGrid(Kit.mm(140), Kit.mm(190))))
             assert.are.equal(3, (Apps.tileGrid(Kit.mm(40), Kit.mm(60))))
         end)
 

@@ -1,0 +1,9 @@
+{
+  "id": "terminal",
+  "name": "Terminal",
+  "version": "1.0.0",
+  "description": "A command line, for people who want one.",
+  "author": "khome",
+  "icon": "terminal",
+  "order": 10
+}

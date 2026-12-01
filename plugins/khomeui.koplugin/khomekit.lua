@@ -532,7 +532,8 @@ end
 An app, the way a phone's home screen shows one: a rounded square with an icon (or the
 first letter of the name) and the name under it. The whole tile reacts to touch.
 
-    Kit.appTile{ title = , icon = "terminal" | nil, width = , height = ,
+    Kit.appTile{ title = , icon = "terminal" | nil, icon_file = path | nil, width = , height = ,
+                 label_lines = n | nil (room for the name and note, in lines),
                  badge = "Update" | nil, on_tap = , on_hold = }
 --]]
 function Kit.appTile(spec)
@@ -542,11 +543,17 @@ function Kit.appTile(spec)
     -- squares line up across a row whatever their names say.
     local label = Kit.text(spec.title, "small", { width = width - pad, wrap = true, max_lines = 2, align = "center" })
     local line_h = label:getLineHeight()
-    local below = floor(pad / 2) + 3 * line_h
+    -- Room under the square: as many lines as the tiles around it need (label_lines,
+    -- the same for every tile of a grid so the squares line up), 3 when not said.
+    local lines = spec.label_lines or 3
+    local below = floor(pad / 2) + lines * line_h
     local side = max(Kit.touch_size(), min(floor(width * 0.7), height - below - pad))
     local border = Size.border.thick * 2
     local inner
-    if spec.icon then
+    if spec.icon_file and lfs.attributes(spec.icon_file, "mode") == "file" then
+        local size = floor(side * 0.52)
+        inner = IconWidget:new{ file = spec.icon_file, width = size, height = size, alpha = true }
+    elseif spec.icon then
         inner = Kit.icon(spec.icon, floor(side * 0.52))
     else
         local letter = require("util").splitToChars(spec.title or "?")[1] or "?"
@@ -562,7 +569,7 @@ function Kit.appTile(spec)
         square,
         VerticalSpan:new{ width = floor(pad / 2) },
         TopContainer:new{
-            dimen = Geom:new{ w = width - pad, h = 3 * line_h },
+            dimen = Geom:new{ w = width - pad, h = lines * line_h },
             VerticalGroup:new{
                 align = "center",
                 label,

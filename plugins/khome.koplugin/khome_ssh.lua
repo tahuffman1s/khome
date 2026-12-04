@@ -160,6 +160,22 @@ local function firewall(action)
     os.execute(string.format("iptables -%s OUTPUT -p tcp --sport %d -m conntrack --ctstate ESTABLISHED -j ACCEPT 2>/dev/null", action, port))
 end
 
+-- What every login runs (dropbear's -c), in place of going straight to the shell: the
+-- same shell or command, but with a home folder that can be written. A PocketBook's
+-- root has "/" for a home, which is read-only, and a Kindle's may not exist yet;
+-- programs that keep something there on logging in (kitty's "kitten ssh", a shell's
+-- history) fail otherwise. A home that works is left alone; one that doesn't is swapped
+-- for a private folder under /tmp, which lasts until the device restarts.
+SSH.SESSION = table.concat({
+    [[p="$HOME/.khome-w$$";]],
+    [[if mkdir "$p" 2>/dev/null; then rmdir "$p"; else]],
+    [[h="${TMPDIR:-/tmp}/khome-home-$(id -u)"; mkdir -m 700 "$h" 2>/dev/null;]],
+    [[if [ -d "$h" ] && [ ! -L "$h" ] && [ -O "$h" ]; then HOME=$h; export HOME; cd "$h"; fi;]],
+    [[fi;]],
+    [[if [ "$SSH_ORIGINAL_COMMAND" ]; then exec "${SHELL:-/bin/sh}" -c "$SSH_ORIGINAL_COMMAND"; fi;]],
+    [[exec "${SHELL:-/bin/sh}" -l]],
+}, " ")
+
 function SSH.start()
     if SSH.isRunning() then return true end
     if not SSH.available() then
@@ -174,8 +190,8 @@ function SSH.start()
     util.makePath(SSH.keysDir())
     -- On a Kobo-like system /dev/pts may be missing; on a PocketBook that isn't opened
     -- up it can't be made, and logins then work without a terminal (commands, file copies).
-    local cmd = string.format("cd %s && ./dropbear -E -R -s -p %d -P %s",
-        C.shellQuote(dir()), SSH.port(), C.shellQuote(SSH.pidFile()))
+    local cmd = string.format("cd %s && ./dropbear -E -R -s -p %d -P %s -c %s",
+        C.shellQuote(dir()), SSH.port(), C.shellQuote(SSH.pidFile()), C.shellQuote(SSH.SESSION))
     if root then cmd = asRoot(cmd) end
     cmd = cmd .. " >/dev/null 2>&1"
     logger.info("khome: starting SSH server on port", SSH.port(), root and "as root" or "")

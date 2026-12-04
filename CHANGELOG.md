@@ -3,6 +3,13 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
+## Unreleased
+
+- **Remote access:** logging in from the kitty terminal (`kitten ssh`) no longer fails
+  with "mktemp: Read-only file system" on a PocketBook. Where the device's home folder
+  for the login can't be written, a login now gets a private one that lasts until the
+  device restarts.
+
 ## 0.3.0 (2026-12-01)
 
 - **Remote access (SSH)** in Settings, Apps and tools, on a Kindle and a PocketBook:

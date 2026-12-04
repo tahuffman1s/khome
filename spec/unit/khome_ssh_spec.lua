@@ -149,6 +149,62 @@ echo $! > "$pf"
             assert.is_nil(read(SSH.pidFile()))
         end)
 
+        it("gives every login the session wrapper", function()
+            assert.is_true(SSH.start())
+            assert.truthy(read(tmp .. "/args"):find("-c " .. SSH.SESSION, 1, true))
+            assert.is_true(SSH.stop())
+        end)
+
+        -- Logging in with kitty's "kitten ssh" failed on a PocketBook ("mktemp:
+        -- Read-only file system"): root's home there is "/", which can't be written.
+        describe("session wrapper", function()
+            local function session(home, command)
+                local env = string.format("env -u SSH_ORIGINAL_COMMAND HOME='%s' TMPDIR='%s/t' SHELL=/bin/sh ", home, tmp)
+                if command then env = env .. "SSH_ORIGINAL_COMMAND='" .. command .. "' " end
+                local f = io.popen(env .. "sh -c '" .. SSH.SESSION:gsub("'", "'\\''") .. "' </dev/null 2>&1")
+                local out = f:read("*a")
+                f:close()
+                return out
+            end
+            before_each(function()
+                os.execute("rm -rf '" .. tmp .. "/t' '" .. tmp .. "/home'")
+                lfs.mkdir(tmp .. "/t")
+                lfs.mkdir(tmp .. "/home")
+            end)
+
+            it("leaves a home that can be written alone, and leaves nothing in it", function()
+                assert.equals(tmp .. "/home\n", session(tmp .. "/home", "echo $HOME"))
+                for _, d in ipairs({ tmp .. "/home", tmp .. "/t" }) do
+                    for name in lfs.dir(d) do assert.truthy(name == "." or name == "..") end
+                end
+            end)
+
+            it("swaps a home that can't be written for a private one", function()
+                local out = session(tmp .. "/nowhere", "echo $HOME; pwd; mktemp -d $HOME/x.XXXXXX >/dev/null && echo made")
+                local home = out:match("^([^\n]+)\n")
+                assert.truthy(home:find(tmp .. "/t/khome-home-", 1, true))
+                assert.equals(home .. "\n" .. home .. "\nmade\n", out)
+                assert.equals("rwx------", lfs.attributes(home, "permissions"))
+                -- And again: the folder is already there.
+                assert.equals(home .. "\n", session(tmp .. "/nowhere", "echo $HOME"))
+            end)
+
+            it("doesn't move into something that only looks like its folder", function()
+                local uid = io.popen("id -u"):read("*l")
+                os.execute("ln -s '" .. tmp .. "/home' '" .. tmp .. "/t/khome-home-" .. uid .. "'")
+                assert.equals(tmp .. "/nowhere\n", session(tmp .. "/nowhere", "echo $HOME"))
+            end)
+
+            it("runs the command it was asked for, quotes and all", function()
+                assert.equals("a  b\n", session(tmp .. "/home", [[printf "%s\n" "a  b"]]))
+            end)
+
+            it("opens a login shell when no command was asked for", function()
+                -- No command and nothing to read: the shell starts and ends quietly.
+                assert.falsy(session(tmp .. "/home"):find("not found"))
+            end)
+        end)
+
         it("doesn't believe a pid file left by a server that is gone", function()
             write(SSH.pidFile(), "999999\n")
             assert.is_false(SSH.isRunning())

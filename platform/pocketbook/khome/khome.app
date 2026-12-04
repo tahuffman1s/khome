@@ -206,9 +206,21 @@ apply_update() {
         update_discard "the package can't be read"
         return 1
     fi
-    if ! grep -qx 'applications/koreader/reader.lua' "$list" ||
-        ! grep -qx 'applications/koreader/khome-version' "$list" ||
-        ! grep -qx 'applications/khome.app' "$list"; then
+    # This version keeps the reading engine in applications/koreader; the versions
+    # after it keep it in khome's own folder, applications/khome. Both kinds of
+    # package are installed here. After one of the new kind, that version's own start
+    # moves the settings over and removes the old folder: nothing of it is removed here.
+    if grep -qx 'applications/khome/reader.lua' "$list" &&
+        grep -qx 'applications/khome/khome-version' "$list" &&
+        grep -qx 'applications/khome.app' "$list"; then
+        new_dir="$EXT1/applications/khome"
+        stale='^applications/(khome/|khome\.app$)'
+    elif grep -qx 'applications/koreader/reader.lua' "$list" &&
+        grep -qx 'applications/koreader/khome-version' "$list" &&
+        grep -qx 'applications/khome.app' "$list"; then
+        new_dir="$KOREADER_DIR"
+        stale='^applications/(koreader/|khome\.app$)'
+    else
         update_discard "it isn't a khome package for a PocketBook"
         return 1
     fi
@@ -233,9 +245,9 @@ apply_update() {
         return 1
     fi
     # Files the old version shipped and the new one doesn't.
-    if [ -f "$old_index" ] && [ -f "$KOREADER_DIR/ota/package.index" ]; then
-        grep -xvFf "$KOREADER_DIR/ota/package.index" "$old_index" |
-            grep -E '^applications/(koreader/|khome\.app$)' |
+    if [ -f "$old_index" ] && [ -f "$new_dir/ota/package.index" ]; then
+        grep -xvFf "$new_dir/ota/package.index" "$old_index" |
+            grep -E "$stale" |
             while IFS= read -r f; do
                 case "$f" in '' | *..*) continue ;; esac
                 rm -f "${EXT1:?}/${f:?}"
@@ -244,12 +256,12 @@ apply_update() {
     rm -f "$UPDATE_ZIP" "$UPDATE_ZIP.sha256" "$list" "$old_index"
     # The forwarder in the firmware's slot is ours to keep current, when it is ours.
     slot="$EXT1/system/bin/bookshelf.app"
-    fresh="$KOREADER_DIR/khome/boot-forwarder.sh"
+    fresh="$new_dir/khome/boot-forwarder.sh"
     if [ -f "$slot" ] && [ -f "$fresh" ] && grep -q '^# khome-boot-forwarder' "$slot" 2>/dev/null; then
         cmp -s "$slot" "$fresh" || cp -f "$fresh" "$slot"
     fi
     sync
-    log "Updated to $(head -n 1 "$KOREADER_DIR/khome-version" 2>/dev/null)."
+    log "Updated to $(head -n 1 "$new_dir/khome-version" 2>/dev/null)."
     return 0
 }
 

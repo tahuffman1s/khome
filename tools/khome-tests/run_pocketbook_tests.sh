@@ -131,6 +131,27 @@ mkzip() { # name, version, files... (paths inside the package)
         echo applications/koreader/ota/package.index >>applications/koreader/ota/package.index &&
         zip -q -r "$T/$name.zip" .)
 }
+# A package of the versions after this one: the engine in khome's own folder,
+# applications/khome, and nothing named like KOReader's files.
+mkzip_next() { # name, version, files...
+    name="$1"; version="$2"; shift 2
+    w="$T/build-$name"
+    rm -rf "$w"; mkdir -p "$w/applications/khome/ota" "$w/applications/khome/khome" "$w/system/bin"
+    cp "$K/reader.lua" "$K/fbink" "$K/unpack" "$K/luajit" "$w/applications/khome/"
+    cp "$SRC/khome.app" "$w/applications/khome.app"
+    cp "$SRC/bookshelf.app" "$w/applications/khome/khome/boot-forwarder.sh"
+    echo "# forwarder of $version" >>"$w/applications/khome/khome/boot-forwarder.sh"
+    echo "$version" >"$w/applications/khome/khome-version"
+    printf '#!/bin/sh\nexec /bin/sh /mnt/ext1/applications/khome.app "$@"\n' >"$w/system/bin/khome.app"
+    for f in "$@"; do
+        mkdir -p "$w/$(dirname "$f")"
+        echo "extra $version" >"$w/$f"
+    done
+    (cd "$w" && find applications -type f | sort >applications/khome/ota/package.index.tmp &&
+        mv applications/khome/ota/package.index.tmp applications/khome/ota/package.index &&
+        echo applications/khome/ota/package.index >>applications/khome/ota/package.index &&
+        zip -q -r "$T/$name.zip" .)
+}
 stage() { # zip [sha256 | "good" | "none"]
     cp "$1" "$K/ota/khome-update.zip"
     case "${2:-good}" in
@@ -347,6 +368,31 @@ mkzip new v0.3.0
 stage "$T/new.zip"
 launch --boot
 check "as the home screen, too, the update goes in first" sh -c "[ \"\$(cat '$K/khome-version')\" = v0.3.0 ] && [ $(calls) = 1 ]"
+
+echo "An update to the versions that keep everything in khome's own folder"
+setup update-next "0 none"
+mkzip_next next v0.5.0
+echo "mine" >"$K/settings.reader.lua"
+stage "$T/next.zip"
+launch
+check "the new engine is in applications/khome" [ "$(cat "$E/applications/khome/khome-version" 2>/dev/null)" = v0.5.0 ]
+check "the old folder is left whole for the new version to move in from" sh -c "[ \"\$(cat '$K/khome-version')\" = v0.2.0 ] && [ -f '$K/reader.lua' ] && [ -f '$K/old-file.lua' ] && [ \"\$(cat '$K/settings.reader.lua')\" = mine ]"
+check "the package is removed afterwards" sh -c "[ ! -e '$K/ota/khome-update.zip' ] && [ ! -e '$K/ota/khome-update.zip.sha256' ]"
+check "logged" log_has "Updated to v0.5.0"
+check "no start-with-the-PocketBook file appeared by itself" [ ! -e "$E/system/bin/bookshelf.app" ]
+
+setup update-next-slot "0 none"
+mkzip_next next v0.5.0
+cp "$K/khome/boot-forwarder.sh" "$E/system/bin/bookshelf.app"
+stage "$T/next.zip"
+launch
+check "our own forwarder in the firmware's slot is brought up to date from the new place" grep -q "forwarder of v0.5.0" "$E/system/bin/bookshelf.app"
+
+setup update-next-home "0 none"
+mkzip_next home v0.5.0 system/bin/bookshelf.app
+stage "$T/home.zip"
+launch
+check "such a package that brings its own home screen: refused" sh -c "[ ! -e '$E/applications/khome' ] && [ ! -e '$E/system/bin/bookshelf.app' ]"
 
 echo "The boot forwarder (system/bin/bookshelf.app)"
 # The real file, with its two fixed paths pointed at the fake device.

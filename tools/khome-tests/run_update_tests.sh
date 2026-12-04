@@ -65,6 +65,32 @@ mkrelease kindlehf v1.2.0
 mkrelease kindlepw2 v1.2.0
 mkrelease kindle v1.2.0
 mkrelease kindlehf v1.1.0 koreader/frontend/old_removed_module.lua "documents/khome-old-item.sh" khome/bin/khomeold.sh
+# The versions after this one: everything in khome's own folder, the engine in
+# khome/reader, nothing named like KOReader's files.
+mkrelease_next() { # flavor tag [extra file...]
+    flavor="$1"; tag="$2"; shift 2
+    w="$BASE/build/$flavor-$tag"
+    mkdir -p "$w/khome/reader/ota" "$w/khome/reader/frontend" "$w/khome/bin" "$w/documents" "$w/extensions/khome"
+    echo "-- reader" >"$w/khome/reader/reader.lua"
+    echo "v2026.07.1-40-gabcdef12_2026-11-01_$flavor" >"$w/khome/reader/git-rev"
+    echo "$tag" >"$w/khome/reader/khome-version"
+    echo "ELF /lib/ld-linux-armhf.so.3 hard float" >"$w/khome/reader/luajit"
+    echo "module $tag" >"$w/khome/reader/frontend/module.lua"
+    cp "$SRC"/bin/*.sh "$w/khome/bin/"
+    cp "$SRC/khome.conf" "$SRC/khome.cfg.sample" "$w/khome/"
+    printf 'RELEASE_REPO=OWNER/khome\nASSET_PREFIX=khome\n' >"$w/khome/release.cfg"
+    cp "$SRC"/documents/*.sh "$w/documents/"
+    cp "$SRC"/kual-extension/* "$w/extensions/khome/"
+    for f in "$@"; do
+        mkdir -p "$w/$(dirname "$f")"
+        echo "extra $tag" >"$w/$f"
+    done
+    (cd "$w" && find . -type f | sed 's|^\./||' | sort >khome/reader/ota/package.index.tmp &&
+        mv khome/reader/ota/package.index.tmp khome/reader/ota/package.index &&
+        zip -q -r "$ZIPS/khome-$flavor-$tag.zip" .)
+}
+mkrelease_next kindlehf v1.3.0
+mkrelease_next kindlehf v1.3.1 koreader/frontend/sneaked-in.lua
 TAG=v1.2.0
 sha_of() { sha256sum "$ZIPS/$1" | cut -d' ' -f1; }
 
@@ -287,6 +313,30 @@ setup running hf; touch "$T/running"; upd update
 check "refuses while running" sh -c "[ \$(cat '$T/rc') = 1 ] && grep -q 'khome is running' '$T/out'"
 setup nospace hf; echo 50000 >"$T/df"; upd update
 check "refuses without space" sh -c "[ \$(cat '$T/rc') = 1 ] && grep -q 'Not enough free space' '$T/out'"
+
+echo "15. The version after this one keeps everything in khome's own folder: it installs too"
+TAG=v1.3.0
+setup next hf
+(cd "$T/us" && unzip -q -o "$ZIPS/khome-kindlehf-v1.1.0.zip")
+echo "mine" >"$T/us/koreader/settings.reader.lua"
+upd update
+sed 's/^/     | /' "$T/out"
+check "exit 0" [ "$(rc)" = 0 ]
+check "the new engine is in khome's own folder" [ "$(head -n 1 "$T/us/khome/reader/khome-version" 2>/dev/null)" = v1.3.0 ]
+check "it says so, without a warning" sh -c "grep -q 'v1.1.0 -> v1.3.0 done' '$T/out' && ! grep -q 'Warning' '$T/out'"
+check "the old engine folder is left whole for the new version to move in from" sh -c "[ \"\$(head -n 1 '$T/us/koreader/khome-version')\" = v1.1.0 ] && [ -f '$T/us/koreader/reader.lua' ] && [ -f '$T/us/koreader/frontend/old_removed_module.lua' ] && grep -q mine '$T/us/koreader/settings.reader.lua'"
+check "KOReader's KUAL menu is left for the new version to deal with" [ -f "$T/us/extensions/koreader/menu.json" ]
+check "khome's own files the new version dropped are removed" sh -c "[ ! -f '$T/us/khome/bin/khomeold.sh' ] && [ ! -f '$T/us/documents/khome-old-item.sh' ]"
+check "the new version's scripts are in place" [ -f "$T/us/khome/bin/khome.sh" ]
+check "download cleaned up, lock removed" sh -c "[ ! -d '$T/us/khome/download' ] && [ ! -f '$T/vartmp/khome.updating' ]"
+
+TAG=v1.3.1
+setup next-stray hf
+(cd "$T/us" && unzip -q -o "$ZIPS/khome-kindlehf-v1.2.0.zip")
+upd update
+check "such a package with a file in KOReader's folder is refused" sh -c "[ \$(cat '$T/rc') = 1 ] && grep -q \"files where they don't belong\" '$T/out'"
+check "nothing was written" sh -c "[ ! -e '$T/us/khome/reader' ] && [ ! -e '$T/us/koreader/frontend/sneaked-in.lua' ]"
+TAG=v1.2.0
 
 echo
 echo "passed: $PASS  failed: $FAIL"

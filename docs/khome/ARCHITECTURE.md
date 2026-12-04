@@ -134,6 +134,14 @@ built-in list) and user patches are skipped. Nothing is written to settings.
 - From the UI, `Device:khomeRequest("update")` leaves a request and quits; the
   supervisor runs the updater with progress on screen, then re-executes itself from the
   new version's scripts.
+- **0.4.1 is the step to the versions after it**, which keep everything in khome's own
+  folder (the engine in `khome/reader` on a Kindle, `applications/khome` on a
+  PocketBook) and ship nothing named like KOReader's files. The updaters up to 0.4.0
+  take such a package for something that isn't khome. 0.4.1's install both kinds
+  (`khomeupdate.sh`; `apply_update` in `khome.app`): a package of the new kind may only
+  have files in khome's own places, and the old engine folder is left whole, because
+  the new version's own start moves the settings out of it and removes it. A device
+  has to be on 0.4.1 before a later version can be installed from Settings.
 
 ## Sleep-screen pictures and Reader Backdrop
 
@@ -458,6 +466,8 @@ checks the sum again when the device has `sha256sum`, refuses anything that isn'
 khome package, has files outside `applications/` and `system/`, or brings a file for
 the firmware's own slots, unpacks with khome's `unpack`, and removes files the new
 version no longer ships. Upstream KOReader's updater is off on PocketBook too.
+From 0.4.1 the launcher also installs the packages of the versions after it (see
+"Versions and updates" above).
 
 ### Credentials
 

@@ -12,6 +12,10 @@ copies a version's section into its release notes.
   characters (accents, more punctuation) and tap the one you want. Hold Backspace or
   an arrow to repeat it. Tap Shift for one capital, hold it to keep capitals on.
   The layouts and languages are the same as before.
+- **Install this version before any later one.** The next version moves khome into a
+  folder of its own, so that KOReader can be installed next to it. Versions up to
+  0.4.0 can't install that one from Settings → Updates (they say the download isn't a
+  khome package and change nothing); this one can. Nothing moves yet in 0.4.1.
 
 ## 0.4.0 (2026-12-03)
 

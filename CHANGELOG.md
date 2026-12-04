@@ -3,7 +3,7 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## Unreleased
+## 0.4.0 (2026-12-03)
 
 - **Store: add any website.** A new **Websites** section on the Store tab keeps the
   websites you get books from: a shop, a publisher, a library. Tap **Add a website**

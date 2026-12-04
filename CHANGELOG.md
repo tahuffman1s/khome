@@ -3,7 +3,7 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## Unreleased
+## 0.4.1 (2026-12-04)
 
 - **A new on-screen keyboard.** khome has its own keyboard now, in every text box and
   in the Terminal. A key types the moment your finger lands on it, so a touch that

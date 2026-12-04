@@ -17,7 +17,7 @@ their state are in `PLAN.md`; every edit to upstream KOReader files is listed in
 | `plugins/khome.koplugin/` | System features: device info, Wi-Fi, KPM apps, power, updates, file transfer. `khome_platform.lua` is the one place that knows what differs between a Kindle and a PocketBook |
 | `plugins/khomeui.koplugin/` | The interface: home, library, bottom bar, quick settings, Settings, first run, and the menu inside a book (`khomeui_reader.lua`). Also the shared UI kit (`khomekit.lua`) |
 | `plugins/khomeui.koplugin/apps/` | Built-in apps (Terminal, Remote access, Buttons, …): `app.json` + `main.lua` each, the same format as store apps (`khome_apps.lua`, `khome_appstore.lua`; repositories like `tahuffman1s/khome-apps`, a separate repo) |
-| `plugins/khomestore.koplugin/` | Store data: free catalogs (the only thing the Store tab shows today), plus a provider interface, DRM-free gate and mock provider kept for a future shop |
+| `plugins/khomestore.koplugin/` | Store data: free catalogs and the websites the reader added (`khomestore_sites.lua`; what the Store tab shows today), plus a provider interface, DRM-free gate and mock provider kept for a future shop |
 | `plugins/inkterm.koplugin/` | Terminal: `vt.lua` (engine), `pty.lua` (shell), UI |
 | `resources/khome/` | Logo, icons |
 | `tools/khome-tests/` | Off-device test suites and the emulator driver (never shipped) |
@@ -110,7 +110,7 @@ toolbox run -c khome-dev sh -c 'cd <repo> && <command>'
 | `python3 tools/khome-tests/vt_compare.py plugins/inkterm.koplugin` | Terminal engine vs `pyte` |
 | `luajit tools/khome-tests/test_vt.lua plugins/inkterm.koplugin` (also `test_pty.lua`) | Terminal engine and PTY |
 | `sh tools/khome-tests/emu.sh [-o outdir] script.lua` | Drive the emulator headless: taps and screenshots (script helpers are documented in `tools/khome-tests/emu/2-khome-emu-driver.lua`) |
-| `sh tools/khome-tests/emu.sh -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_tour.lua <dir>` | Walk the whole interface with assertions (also `khomeui_sections.lua`, `khomeui_reading.lua` for the reading menu, `khomeui_hide.lua`, and `khomeui_firstrun.lua` with `-e KHOME_FIRST_RUN=1`) |
+| `sh tools/khome-tests/emu.sh -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_tour.lua <dir>` | Walk the whole interface with assertions (also `khomeui_sections.lua`, `khomeui_store_sites.lua` for the Store's websites, `khomeui_reading.lua` for the reading menu, `khomeui_hide.lua`, and `khomeui_firstrun.lua` with `-e KHOME_FIRST_RUN=1`) |
 | `sh tools/khome-tests/emu.sh -W 825 -H 1200 -D 150 -e KHOME_PLATFORM=pocketbook -e KHOME_LIBRARY_DIR=<dir> tools/khome-tests/emu/khomeui_pocketbook.lua <dir>` | Walk the interface as a PocketBook shows it (InkPad Lite size); fails on any leftover Kindle wording |
 | `KHOME_DEVICE=root@<ip> sh tools/khome-tests/device.sh info` (also `run <script.lua>`, `shot <out.png>`, `log`, `sh`, `push`, `pull`, `view`) | Work on a real device with **Debug mode** on (Settings → Apps and tools): run Lua inside the running khome (same helpers as the emulator scripts), screenshots, its log; `view` shows the screen in a browser and takes clicks |
 | `./kodev release kindlehf` (also `kindlepw2`, `kindle`, `pocketbook`, `pocketbookhf`) | Release zip. Needs the cross toolchain, which the owner does not want used locally: CI builds these. Check a zip with `tools/khome-tests/check_release_zip.sh` |

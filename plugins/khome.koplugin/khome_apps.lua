@@ -13,7 +13,8 @@ An app is a folder:
 
 ctx (what an app gets): ctx.app (its manifest), ctx.dir (its folder), ctx.shell, ctx.Kit
 (khome's UI kit), ctx.setting(name) / ctx.saveSetting(name, value) (its own settings),
-ctx.require(name) (a .lua file of its own folder).
+ctx.require(name) (a .lua file of its own folder), ctx.args (what the app was opened
+with, or nil: the Store opens the Browser with { url = "https://…" }).
 
 Built-in apps ship inside khome (plugins/khomeui.koplugin/apps/<id>/) and can't be
 removed; installed ones live in <KOReader data folder>/khome-apps/<id>/ (the store,
@@ -23,6 +24,7 @@ khome_appstore, puts them there). An app runs inside khome with khome's rights.
     KApps.list()             -- { app, ... } that can run here, built-in first
     KApps.get(id)            -- one app, or nil
     KApps.open(app, shell)   -- true, or false and a sentence
+    KApps.open(app, shell, args)  -- the same, handing the app `args` as ctx.args
     KApps.readManifest(dir)  -- manifest table, or nil and a reason
     KApps.installedDir()
 
@@ -146,8 +148,8 @@ local function module(m)
 end
 
 --- What an app is handed.
-function KApps.context(m, shell)
-    local ctx = { app = m, dir = m.dir, shell = shell }
+function KApps.context(m, shell, args)
+    local ctx = { app = m, dir = m.dir, shell = shell, args = type(args) == "table" and args or nil }
     ctx.Kit = select(2, pcall(require, "khomekit"))
     local key = "khome_app_" .. m.id
     function ctx.setting(name)
@@ -226,10 +228,10 @@ function KApps.get(id)
     return nil
 end
 
-function KApps.open(m, shell)
+function KApps.open(m, shell, args)
     local mod = module(m)
     if not mod then return false, _("This app couldn't start.") end
-    local ok, err = pcall(mod.open, KApps.context(m, shell))
+    local ok, err = pcall(mod.open, KApps.context(m, shell, args))
     if not ok then
         logger.warn("khome: app", m.id, "failed:", err)
         return false, _("This app stopped with an error.")

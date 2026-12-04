@@ -16,6 +16,7 @@ Pieces:
     khomestore_mock       a pretend shop for development (KHOME_STORE_MOCK=1) and tests
     khomestore_opds       free catalogs (Project Gutenberg, Standard Ebooks)
     khomestore_secrets    the saved sign-in session (mode 600)
+    khomestore_sites      websites the reader added to the Store (`self.sites`)
 --]]
 
 local Event = require("ui/event")
@@ -23,6 +24,7 @@ local UIManager = require("ui/uimanager")
 local WidgetContainer = require("ui/widget/container/widgetcontainer")
 
 local Opds = require("khomestore_opds")
+local Sites = require("khomestore_sites")
 local Store = require("khomestore_store")
 
 -- One store for the whole session: KOReader makes a new plugin object each time it
@@ -41,6 +43,8 @@ function KhomeStore:init()
     end
     --- The facade. See khomestore_store.lua.
     self.store = shared_store
+    --- Websites the reader added to the Store. See khomestore_sites.lua.
+    self.sites = Sites
     -- UI entry points are added by khomeui
 end
 

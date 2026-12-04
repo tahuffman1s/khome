@@ -327,5 +327,90 @@ describe("khome interface logic", function()
                 Store.describe({ description = "Free classics.", needs_login = true, login_note = "May ask you to sign in." }))
             assert.are.equal("Free classics.", Store.describe({ description = "Free classics." }))
         end)
+
+        describe("websites", function()
+            local Sites, KApps, shell, real_get, real_fits, real_open, opened
+
+            local function titles(rows)
+                local list = {}
+                for _, row in ipairs(rows) do
+                    if type(row.spec) == "table" and row.spec.title then table.insert(list, row.spec.title) end
+                end
+                return list
+            end
+
+            setup(function()
+                package.path = "plugins/khomestore.koplugin/?.lua;" .. package.path
+                Sites = require("khomestore_sites")
+                KApps = require("khome_apps")
+                real_get, real_fits, real_open = KApps.get, KApps.fits, KApps.open
+            end)
+
+            before_each(function()
+                G_reader_settings:delSetting("khome_store_sites")
+                opened = nil
+                shell = { ui = { khomestore = { sites = Sites, store = { opdsCatalogs = function() return {} end } } } }
+                KApps.fits = function() return true end
+                KApps.open = function(app, _, args)
+                    opened = { app = app.id, url = args and args.url }
+                    return true
+                end
+            end)
+
+            after_each(function()
+                KApps.get, KApps.fits, KApps.open = real_get, real_fits, real_open
+                G_reader_settings:delSetting("khome_store_sites")
+            end)
+
+            it("aren't offered when the store add-on is off", function()
+                assert.are.same({}, Store.sites(nil))
+                for _, title in ipairs(titles(Store.rows({ ui = {} }))) do
+                    assert.are_not.equal("Add a website", title)
+                end
+            end)
+
+            it("are listed on the Store tab, with a row to add one", function()
+                Sites.add("example.org/books", "A shop")
+                local list = titles(Store.rows(shell))
+                local found = {}
+                for i, title in ipairs(list) do found[title] = i end
+                assert.truthy(found["A shop"])
+                assert.truthy(found["Add a website"])
+                assert.is_true(found["A shop"] < found["Add a website"])
+                -- The reader's own websites come before the free libraries once there are any.
+                assert.is_true(found["Add a website"] < found["Send books over Wi-Fi"])
+                shell.ui.khomestore.store.opdsCatalogs = function() return { { id = "a", title = "A library", url = "https://a.example/opds" } } end
+                local order = {}
+                for i, title in ipairs(titles(Store.rows(shell))) do order[title] = i end
+                assert.is_true(order["A shop"] < order["A library"])
+                Sites.remove("https://example.org/books")
+                order = {}
+                for i, title in ipairs(titles(Store.rows(shell))) do order[title] = i end
+                assert.is_true(order["A library"] < order["Add a website"])
+            end)
+
+            it("open in the Browser app, at their address", function()
+                KApps.get = function(id) return id == "browser" and { id = "browser", version = "1.2.0" } or nil end
+                Store.openSite(shell, { title = "A shop", url = "https://example.org/books" })
+                assert.are.same({ app = "browser", url = "https://example.org/books" }, opened)
+            end)
+
+            it("need the Browser app, and a new enough one", function()
+                local site = { title = "A shop", url = "https://example.org/books" }
+                KApps.get = function() return nil end
+                assert.are.same({ nil, "no_browser" }, { Store.siteOpener(shell, site) })
+                KApps.get = function() return { id = "browser", version = "1.1.1" } end
+                assert.are.same({ nil, "old_browser" }, { Store.siteOpener(shell, site) })
+                KApps.get = function() return { id = "browser", version = "1.10.0" } end
+                assert.are.equal("browser", (Store.siteOpener(shell, site)))
+                KApps.fits = function() return false end
+                assert.are.same({ nil, "no_browser" }, { Store.siteOpener(shell, site) })
+            end)
+
+            it("open in the catalog browser when the address is a book catalog", function()
+                KApps.get = function() return nil end
+                assert.are.equal("catalog", (Store.siteOpener(shell, { title = "C", url = "https://example.org/opds" })))
+            end)
+        end)
     end)
 end)

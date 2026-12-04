@@ -5,6 +5,14 @@ copies a version's section into its release notes.
 
 ## Unreleased
 
+- **Store: add any website.** A new **Websites** section on the Store tab keeps the
+  websites you get books from: a shop, a publisher, a library. Tap **Add a website**
+  and type its address; tap a website to open it in the Browser app (install it under
+  Apps, Get apps; it needs Browser 1.2.0 or newer), where you look around and save
+  books yourself. Hold a website to rename or remove it. Your websites move to the top
+  of the Store once you have any. An address that is a book catalog opens in the
+  catalog browser, like the free libraries. Books sold with copy protection (DRM)
+  still can't be opened in khome.
 - **Apps:** Jobman no longer shows twice on a Kindle that has it installed through the
   app manager. The one tile opens it as before; hold it for the package's page.
 - **Debug mode: show the screen in a browser.** A new switch on the Debug mode screen

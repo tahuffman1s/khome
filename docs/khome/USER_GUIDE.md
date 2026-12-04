@@ -85,6 +85,21 @@ Some libraries ask you to sign in; the Store says so under their name. There are
 libraries in Polish, Spanish and French as well as English. Going back from a
 library's first page returns to the Store.
 
+### Your own websites
+
+You can keep any website you get books from on the Store tab: a shop, a publisher, a
+library. Tap **Add a website** and type its address, for example `example.org`. Once
+you have added one, your websites are the first thing on the Store tab.
+
+Tap a website to open it in the **Browser** app (install it under **Apps → Get apps**
+if you don't have it). You look around the website yourself; when you tap a link to a
+book file, the Browser offers to save it. Hold a website to change its name, see its
+address or remove it.
+
+Books sold with copy protection (DRM) can't be opened in khome, so look for shops that
+sell books without it. If the address you add is a book catalog (an "OPDS" address),
+it opens in the same catalog browser as the free libraries.
+
 ## Getting your own books onto the Kindle
 
 **Over Wi-Fi (easiest from a phone):** open **Send books over Wi-Fi** (in the Store tab,

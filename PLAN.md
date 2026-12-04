@@ -63,10 +63,11 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | First start | KOReader's own quick-start guide no longer opens first in a khome session (it would have, on a Kindle, before khome's welcome). |
 | Tests | Specs cover the screens' logic (`khomeui_logic`) and the list maths, library scanner, sort, filter, search and groups (`khomeui_books`); the three emulator walkthroughs cover the screens themselves. |
 
-## 4. Store: built, free sources only
+## 4. Store: built, free sources and the reader's own websites
 
 | Acceptance | State |
 |---|---|
+| The reader's own websites | Built: any website can be added to the Store tab (`khomestore_sites.lua`); it opens in the Browser app from the apps repository (1.2.0 or newer), or in the catalog browser when its address is a book catalog. Walked in the emulator (`khomeui_store_sites.lua`, and with the Browser in khome-apps' `browser_emu.sh`); not yet tried on a device. |
 | Free catalogs preloaded and useful on day one | Built: the Store tab lists the free libraries and opens them in the catalog browser; Wi-Fi and USB transfer are one tap away. |
 | Provider interface, realistic mock, DRM-free gate | Built and tested, unused by the Store tab for now (no shop is connected). |
 | Shop screens (search, book page, QR buy, My eBooks) | Not built: there is no shop. They return with a shop. |

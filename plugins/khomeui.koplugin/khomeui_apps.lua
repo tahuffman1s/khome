@@ -427,12 +427,28 @@ The tiles, in order: khome's apps (built-in, then installed from the store; khom
 then apps installed with the Kindle's package manager, then "Get apps" (the store).
 Each is { title, icon or icon_file, badge, on_tap, on_hold }.
 --]]
+--- Adds the tile of a package from the app manager, unless khome already shows that
+-- app itself (Jobman is both a khome app and a package): then the one tile there is
+-- stays, and takes the package's "Update" note and its page (on hold).
+function Apps.addPackageTile(tiles, tile)
+    for _i, t in ipairs(tiles) do
+        if t.id ~= nil and t.id == tile.id then
+            t.badge = t.badge or tile.badge
+            t.on_hold = t.on_hold or tile.on_hold
+            return t
+        end
+    end
+    table.insert(tiles, tile)
+    return tile
+end
+
 function Apps.tiles(shell)
     local tiles = {}
     local KApps = mod("khome_apps")
     local Store = mod("khome_appstore")
     for _i, m in ipairs(KApps and KApps.list(shell) or {}) do
         table.insert(tiles, {
+            id = m.id,
             title = m.name, icon = m.icon, icon_file = m.icon_file,
             on_tap = function()
                 local ok, why = KApps.open(m, shell)
@@ -450,7 +466,8 @@ function Apps.tiles(shell)
         for _i, pkg in ipairs((KPM.list()) or {}) do
             if pkg.installed and not pkg.protected and pkg.id ~= "kpm" then
                 local details = function() Kit.push(Apps.packagePage(shell, pkg)) end
-                table.insert(tiles, {
+                Apps.addPackageTile(tiles, {
+                    id = pkg.id,
                     title = pkg.name,
                     badge = pkg.upgradable and _("Update") or nil,
                     -- Tap opens the app when it can be opened; hold (or tap) shows its page.

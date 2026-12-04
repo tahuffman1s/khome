@@ -211,6 +211,20 @@ describe("khome interface logic", function()
             assert.are.equal(3, (Apps.tileGrid(Kit.mm(40), Kit.mm(60))))
         end)
 
+        -- A Kindle with Jobman installed through the app manager showed two Jobman tiles.
+        it("shows one tile for an app that is also an installed package", function()
+            local own_tap, details = function() end, function() end
+            local tiles = { { id = "terminal", title = "Terminal" }, { id = "jobman", title = "Jobman", on_tap = own_tap } }
+            Apps.addPackageTile(tiles, { id = "jobman", title = "Jobman", badge = "Update", on_tap = function() end, on_hold = details })
+            assert.are.equal(2, #tiles)
+            assert.are.equal(own_tap, tiles[2].on_tap) -- khome's own way of opening it stays
+            assert.are.equal("Update", tiles[2].badge)
+            assert.are.equal(details, tiles[2].on_hold)
+            Apps.addPackageTile(tiles, { id = "kterm", title = "kTerm" })
+            assert.are.equal(3, #tiles)
+            assert.are.equal("kTerm", tiles[3].title)
+        end)
+
         it("says Jobman is unavailable off a Kindle instead of failing", function()
             local state = Apps.jobmanState()
             assert.is_true(state == "unavailable" or state == "missing")

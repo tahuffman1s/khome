@@ -5,6 +5,8 @@ copies a version's section into its release notes.
 
 ## Unreleased
 
+- **Apps:** Jobman no longer shows twice on a Kindle that has it installed through the
+  app manager. The one tile opens it as before; hold it for the package's page.
 - **Debug mode: show the screen in a browser.** A new switch on the Debug mode screen
   starts a web page on the device that shows its screen and takes clicks (click to
   tap, right-click to hold, drag to swipe). The screen shows the address to open on a

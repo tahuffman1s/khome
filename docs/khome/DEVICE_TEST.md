@@ -118,6 +118,14 @@ Wi-Fi transfer:
 
 ## H. Small things
 
+- [ ] The keyboard (any text box, e.g. Store → Add a website): type a sentence fast
+      with two thumbs; no letter is lost or doubled. Each key goes black under the
+      finger and comes back clean (no grey smear left on the key). Note how long a
+      letter takes to show in the box.
+- [ ] Hold "e": its other characters show; tap one and it replaces the "e". Hold
+      Backspace: it deletes on and on, and stops the moment the finger lifts. Tap
+      Shift: one capital. Hold Shift: capitals until Shift is tapped again.
+- [ ] The same in the Terminal, with the key row above it.
 - [ ] "khome / Starting..." shows over the boot picture before khome appears, and
       after a crash; it doesn't flash or linger.
 - [ ] With Kindle Store books on the device: the Library's count line and
@@ -169,6 +177,8 @@ PocketBook's own "reset settings" (books are kept).
 
 - [ ] Copy `applications` and `system` from `khome-pocketbook-…zip`. **khome** is in the
       apps, once. It starts; the welcome has a "Clock" step, not "Time zone".
+- [ ] The keyboard checks of section H, here too (this touch screen reports fingers
+      differently from a Kindle's).
 - [ ] Touch lands where the finger is; the page buttons turn pages; Home shows khome's Home.
 - [ ] Settings → About this PocketBook: the model is named properly ("PocketBook InkPad
       Lite"), serial number and firmware are filled in.

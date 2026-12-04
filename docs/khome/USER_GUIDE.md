@@ -18,6 +18,10 @@ apps and settings. This guide covers everything in it.
 - Every screen that opens on top of a tab has a **Back** button at its top left.
   Swiping in from the left edge goes back too.
 - Long lists turn pages: swipe, or tap **Previous** and **Next**.
+- The **keyboard** comes up wherever there is something to type. A key types as soon
+  as you touch it. **Hold** a key for its other characters (é, ñ, more punctuation)
+  and tap the one you want. **?123** shows digits and symbols. Tap **Shift** for one
+  capital; hold it to keep capitals on. Hold **Backspace** to keep deleting.
 
 ## Home
 

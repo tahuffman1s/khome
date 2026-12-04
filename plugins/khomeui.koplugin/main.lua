@@ -8,6 +8,7 @@ khomeui: khome's interface, shown instead of KOReader's file browser.
   khomeui_home.lua      Home tab
   khomeui_library.lua   Library tab
   khomeui_reader.lua    inside a book: the reading menu, Contents, Bookmarks, Text
+  khomeui_keyboard.lua  the on-screen keyboard, in every text box and the terminal
   khomeui_store.lua, khomeui_apps.lua, khomeui_settings.lua   the other three tabs
 
 How it fits into KOReader: whenever the file browser starts, the shell is shown on
@@ -38,6 +39,8 @@ local Shell = require("khomeui_shell")
 local FirstRun = require("khomeui_firstrun")
 local Reader = require("khomeui_reader")
 local Sleep = require("khomeui_sleeppics")
+-- khome's on-screen keyboard takes the place of KOReader's, in every text box.
+require("khomeui_keyboard").install()
 -- Each of these registers its tab with the shell.
 require("khomeui_home")
 require("khomeui_library")

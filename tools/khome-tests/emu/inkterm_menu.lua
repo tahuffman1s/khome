@@ -29,8 +29,8 @@ end
 
 -- Type on the on-screen keyboard itself: "q" is the first key of the second row.
 local kb = screen.keyboard
-local q = kb.layout[2][1]
-tap(q.dimen.x + q.dimen.w / 2, q.dimen.y + q.dimen.h / 2)
+local q = kb:keyRect(2, 1)
+tap(q.x + q.w / 2, q.y + q.h / 2)
 wait(0.5)
 check("a tap on the on-screen keyboard reaches the shell", screen.vt:lineText(1):find("%$ q$") ~= nil)
 

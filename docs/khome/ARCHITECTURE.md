@@ -182,6 +182,39 @@ every start: there is no time zone database to use, so no daylight-saving rules.
 Plugins talk through KOReader events (`KhomeLibraryChanged`, `KhomeShowTab`,
 `KhomeHome`, `khomeWifiTransfer`, `InkTermOpen`) and through `ui.<plugin name>`.
 
+### The on-screen keyboard
+
+`khomeui_keyboard.lua` takes the place of KOReader's `VirtualKeyboard` on touch
+screens: it sets `VirtualKeyboard.khome_replacement`, which `InputText` (one marked
+line) and the terminal look for. Devices without a touch screen keep KOReader's, which
+can be worked with a direction pad.
+
+- **One widget, not one per key.** `Layout.build` turns a KOReader layout file
+  (`ui/data/keyboardlayouts`, unchanged: languages, layers, input methods) into a list
+  of rectangles that tile the board, so every point belongs to a key.
+- **A key types on "touch"**, the gesture the detector sends the moment a contact
+  lands, for every contact. What the touch becomes later (tap, pan, swipe, a two-finger
+  gesture) is swallowed. A "tap" with no touch before it (emulator scripts, Debug
+  mode's clicks) types too. KOReader's keyboard types on "tap", which only comes when
+  the finger has lifted and the touch was neat; a slide over a plain key typed nothing.
+- **A layer is drawn once** into a picture shared by every keyboard object (up to 8
+  kept). Showing the keyboard or changing layer is one copy and one "ui" refresh.
+- **A pressed key** is inverted straight on the screen with an "a2" refresh and put
+  back 0.15 s later with a "ui" one; nothing waits for either. Not yet looked at on a
+  real screen (`DEVICE_TEST.md` H).
+- **Holding** a key with other characters opens a popup (a window of its own); the one
+  picked replaces the character already typed (`delChar`, then `addChars`). Holding
+  Backspace or an arrow repeats every 0.1 s while `gesture_detector.contact_count`
+  says a finger is down, and stops at any gesture that ends a contact.
+- Settings are KOReader's: `keyboard_layout`, `keyboard_layouts`,
+  `keyboard_key_compact`, `keyboard_key_font_size`, `keyboard_key_bold`,
+  `keyboard_key_border`, `flash_keyboard`, `ges_tap_interval_on_keyboard_ms` (here: the
+  time within which the same key again is taken for a bounce; 0, the default, is off).
+  Swiping on a key for another character is gone: a hasty touch was taken for a swipe.
+- A fault while handling a touch is caught: the touch is dropped and text boxes opened
+  after that get KOReader's keyboard until khome starts again. `khome_keyboard = false`
+  in the settings file (no screen sets it) keeps KOReader's keyboard for good.
+
 ### Inside a book
 
 The book itself is KOReader's reader, untouched. `khomeui_reader.lua` changes what is

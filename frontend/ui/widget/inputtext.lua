@@ -756,7 +756,9 @@ end
 
 function InputText:initKeyboard()
     self.key_events = {}
-    self.keyboard = Keyboard:new{
+    -- khome: the on-screen keyboard is khome's own when its plugin has put one in place
+    -- (plugins/khomeui.koplugin/khomeui_keyboard.lua).
+    self.keyboard = (Keyboard.khome_replacement or Keyboard):new{
         keyboard_layer = self.input_type == "number" and 4 or 2,
         inputbox = self,
     }

@@ -118,7 +118,8 @@ function InkTermScreen:init()
 end
 
 function InkTermScreen:_newKeyboard()
-    self.keyboard = VirtualKeyboard:new{ inputbox = self }
+    -- khome's own keyboard when its interface has put one in place.
+    self.keyboard = (VirtualKeyboard.khome_replacement or VirtualKeyboard):new{ inputbox = self }
     if Device:isTouchDevice() then
         -- With a touch screen the keyboard is tapped, so physical keys (arrows,
         -- Esc...) belong to the shell rather than to moving a focus around it.

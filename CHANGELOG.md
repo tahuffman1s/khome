@@ -3,6 +3,16 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
+## Unreleased
+
+- **A new on-screen keyboard.** khome has its own keyboard now, in every text box and
+  in the Terminal. A key types the moment your finger lands on it, so a touch that
+  slides a little, or a second thumb landing before the first has lifted, is no
+  longer lost; and it no longer stops to flash each key. Hold a key for its other
+  characters (accents, more punctuation) and tap the one you want. Hold Backspace or
+  an arrow to repeat it. Tap Shift for one capital, hold it to keep capitals on.
+  The layouts and languages are the same as before.
+
 ## 0.4.0 (2026-12-03)
 
 - **Store: add any website.** A new **Websites** section on the Store tab keeps the

@@ -478,10 +478,11 @@ end
 
 function Apps.debugPage()
     local Debug = mod("khome_debug")
+    local View = mod("khome_view")
     return Kit.Page:new{
         title = _("Debug mode"),
-        rows = function()
-            return {
+        rows = function(page)
+            local rows = {
                 Kit.textRow(_("For developers working on khome. A computer with your SSH key can see and use the screen and run checks inside khome.")),
                 Kit.toggleRow{
                     title = _("Debug mode"),
@@ -490,10 +491,32 @@ function Apps.debugPage()
                     on_change = function(on)
                         local ok, why, todo = Debug.setEnabled(on)
                         if not ok then Kit.error(why, todo or _("Open Remote access and turn it on.")) end
+                        page:update()
                     end,
                 },
-                Kit.textRow(_("On the computer: tools/khome-tests/device.sh in khome's source, for example \"device.sh view\" to see the screen in a browser.")),
             }
+            if View and Debug.enabled() then
+                table.insert(rows, Kit.toggleRow{
+                    title = _("Show the screen in a browser"),
+                    subtitle = _("A web page that shows this screen and takes clicks. Anyone on this Wi-Fi who has its address can use the device, so turn it off when you're done."),
+                    checked_func = function() return View.isRunning() end,
+                    on_change = function(on)
+                        local ok, why = View.setWanted(on)
+                        if not ok then Kit.error(why, _("Restart khome and try again.")) end
+                        page:update()
+                    end,
+                })
+                if View.isRunning() then
+                    local address = View.address()
+                    if address then
+                        table.insert(rows, Kit.textRow(T(_("On a computer on the same Wi-Fi, open:\n%1"), address)))
+                    else
+                        table.insert(rows, Kit.textRow(_("Turn on Wi-Fi to see the address.")))
+                    end
+                end
+            end
+            table.insert(rows, Kit.textRow(_("On the computer: tools/khome-tests/device.sh in khome's source, for example \"device.sh info\".")))
+            return rows
         end,
     }
 end

@@ -127,7 +127,11 @@ Three buttons across the top open the tools that come with khome:
   type on your computer (`ssh -p 2222 …`). Leave it off when you don't need it.
 - **Debug mode** is for developers working on khome. With it on, a computer that has
   your SSH key can see and use the screen and run checks inside khome, and the device
-  stays awake. Turn it off when you're done: it uses more battery.
+  stays awake. Turn it off when you're done: it uses more battery. "Show the screen
+  in a browser" (shown while Debug mode is on) starts a web page with the device's
+  screen that takes clicks; open the address the screen shows on a computer on the
+  same Wi-Fi. Anyone on that Wi-Fi who has the address can use the device, so turn it
+  off when you're done.
 - **Jobman**: a separate tool by KindleTweaks for looking after a jailbroken Kindle
   (remote access, battery health and more). khome closes while Jobman is open and
   returns when you leave it. If Jobman isn't installed, the button says so.

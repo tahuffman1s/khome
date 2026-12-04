@@ -26,8 +26,12 @@ works on the device and in tools/khome-tests/emu.sh:
 
 x and y between 0 and 1 are fractions of the screen.
 
+The screen can also be shown on a web page the device serves itself (khome_view.lua),
+with its own switch on the Debug mode screen.
+
     local Debug = require("khome_debug")
     Debug.enabled(), Debug.setEnabled(on), Debug.startIfEnabled()
+    Debug.gesture(kind, x, y, direction)   -- a tap, hold or swipe
 --]]
 
 local C = require("khome_common")
@@ -50,26 +54,38 @@ function Debug.enabled()
 end
 
 -- --------------------------------------------------------------------------
+-- Touching the screen
+
+--- A tap, hold or swipe, as if a finger did it. x and y between 0 and 1 are fractions
+-- of the screen. Doesn't wait for khome to act on it.
+function Debug.gesture(kind, x, y, direction)
+    local UIManager = require("ui/uimanager")
+    local Event = require("ui/event")
+    local Geom = require("ui/geometry")
+    local Screen = require("device").screen
+    local w, h = Screen:getWidth(), Screen:getHeight()
+    local function px(v, total)
+        if v >= 0 and v <= 1 then return math.floor(v * total) end
+        return v
+    end
+    local ges = { ges = kind, pos = Geom:new{ x = px(x, w), y = px(y, h), w = 0, h = 0 }, time = require("ui/time").now() }
+    if kind == "swipe" then
+        ges.direction = direction
+        ges.distance = math.floor(math.min(w, h) / 2)
+    end
+    UIManager:sendEvent(Event:new("Gesture", ges))
+end
+
+-- --------------------------------------------------------------------------
 -- Running one script
 
 -- The helpers a script gets (see the top of this file).
 local function helpers(id, lines, resume)
     local UIManager = require("ui/uimanager")
     local Event = require("ui/event")
-    local Geom = require("ui/geometry")
     local Device = require("device")
     local Screen = Device.screen
-    local time = require("ui/time")
     local env = setmetatable({}, { __index = _G })
-
-    local function px(v, total)
-        if v >= 0 and v <= 1 then return math.floor(v * total) end
-        return v
-    end
-    local function gesture(ges)
-        ges.time = time.now()
-        UIManager:sendEvent(Event:new("Gesture", ges))
-    end
 
     function env.print(...)
         local t = {}
@@ -81,19 +97,15 @@ local function helpers(id, lines, resume)
         coroutine.yield()
     end
     function env.tap(x, y)
-        gesture{ ges = "tap", pos = Geom:new{ x = px(x, Screen:getWidth()), y = px(y, Screen:getHeight()), w = 0, h = 0 } }
+        Debug.gesture("tap", x, y)
         env.wait(0.5)
     end
     function env.hold(x, y)
-        gesture{ ges = "hold", pos = Geom:new{ x = px(x, Screen:getWidth()), y = px(y, Screen:getHeight()), w = 0, h = 0 } }
+        Debug.gesture("hold", x, y)
         env.wait(0.5)
     end
     function env.swipe(direction, x, y)
-        local w, h = Screen:getWidth(), Screen:getHeight()
-        gesture{
-            ges = "swipe", direction = direction, distance = math.floor(math.min(w, h) / 2),
-            pos = Geom:new{ x = px(x or 0.5, w), y = px(y or 0.5, h), w = 0, h = 0 },
-        }
+        Debug.gesture("swipe", x or 0.5, y or 0.5, direction)
         env.wait(0.5)
     end
     function env.key(name)
@@ -235,11 +247,15 @@ function Debug.startWatching()
     watching = true
     Debug.stayAwake(true)
     require("ui/uimanager"):scheduleIn(Debug.POLL_S, poll)
+    -- The screen in a browser, when its switch is on (khome_view requires this file,
+    -- so it is asked for here, not at the top).
+    require("khome_view").startIfWanted()
 end
 
 function Debug.stopWatching()
     watching = false
     Debug.stayAwake(false)
+    require("khome_view").stop()
 end
 
 function Debug.isWatching() return watching end

@@ -5,6 +5,11 @@ copies a version's section into its release notes.
 
 ## Unreleased
 
+- **Debug mode: show the screen in a browser.** A new switch on the Debug mode screen
+  starts a web page on the device that shows its screen and takes clicks (click to
+  tap, right-click to hold, drag to swipe). The screen shows the address to open on a
+  computer on the same Wi-Fi; it changes each time the page is turned on. Turn it off
+  when you're done.
 - **Remote access:** logging in from the kitty terminal (`kitten ssh`) no longer fails
   with "mktemp: Read-only file system" on a PocketBook. Where the device's home folder
   for the login can't be written, a login now gets a private one that lasts until the

@@ -382,6 +382,16 @@ is `tools/khome-tests/device.sh` and `device_view.py` (a page on 127.0.0.1 showi
 screen; clicks become taps). Access is by SSH key only. Needed on a PocketBook in
 particular: InkView answers only inside the running app.
 
+"Show the screen in a browser" (`khome_view.lua`, its own switch, only while Debug mode
+is on) serves the same kind of page from the device itself: a small HTTP server on
+port 8765 inside khome, polled from UIManager, that answers `/` (the page), `/shot` (a
+PNG of the screen) and `POST /act` (tap, hold, swipe, Home). Every request must carry
+the key in the address (`?k=`, 8 characters from `/dev/urandom`, new each time the
+page is turned on, never stored in settings); the address is shown on the Debug mode
+screen and written to `<var_tmp>/khome-debug/view-address` for someone logged in over
+SSH. It is plain HTTP on the local network. On a Kindle the port is opened in the
+firewall while the page is on. Debug mode going off stops it.
+
 ### Starting with the PocketBook, and never stranding
 
 Off unless the owner turns it on (Settings → Apps and tools). On: khome copies the

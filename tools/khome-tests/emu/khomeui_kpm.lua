@@ -28,7 +28,7 @@ shot("apps_with_kpm")
 local by_id = {}
 for _, pkg in ipairs(list) do by_id[pkg.id] = pkg end
 assert(Apps.packageState(by_id.kterm) == "Update ready")
-assert(Apps.packageState(by_id.koreader) == "Part of khome")
+assert(Apps.packageState(by_id.koreader) == "Separate from khome")
 assert(Apps.packageState(by_id.jobman) == "Not installed")
 assert(Apps.packageState(by_id.kompanion) == "Not installed")
 assert(Apps.packageState(by_id.kpm) == "Installed")

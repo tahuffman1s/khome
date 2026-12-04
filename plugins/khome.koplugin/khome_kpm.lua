@@ -11,8 +11,8 @@ local P = C.paths
 
 local K = {}
 
--- Packages khome won't touch through KPM while KOReader is running.
--- (Replacing KOReader's own files under it is a bad idea; use the updater instead.)
+-- Packages khome won't install, update or remove through KPM. KOReader is the owner's
+-- own app in its own folder; khome lives in /mnt/us/khome and leaves it alone.
 K.protected = { koreader = true }
 
 function K.isInstalled()

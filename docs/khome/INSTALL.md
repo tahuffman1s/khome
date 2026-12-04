@@ -38,14 +38,14 @@ the right one over Wi-Fi.
 
 ## 3. Copy it to the Kindle
 
-Unzip the file. Inside are four folders: `khome`, `koreader`, `documents` and
-`extensions`. Copy all four to the Kindle, merging with the folders already there.
+Unzip the file. Inside are three folders: `khome`, `documents` and `extensions`. Copy
+all three to the Kindle, merging with the folders already there.
 
 - **Windows:** plug the Kindle in. It appears as a drive or a device named Kindle.
-  Drag the four folders onto it and choose "merge" if asked.
+  Drag the three folders onto it and choose "merge" if asked.
 - **Mac:** newer Kindles need a transfer app such as OpenMTP. Older ones appear as a
-  drive in Finder. Drag the four folders across.
-- **Linux:** the Kindle appears in your file manager. Copy the four folders across.
+  drive in Finder. Drag the three folders across.
+- **Linux:** the Kindle appears in your file manager. Copy the three folders across.
 
 Eject the Kindle and unplug it.
 
@@ -73,6 +73,15 @@ short tour. After that you are on khome's home screen.
 - **If khome can't start**, a menu called Recovery opens by itself. Pressing the power
   button five times quickly also opens it. See `TROUBLESHOOTING.md`.
 - **Updates** are in khome's settings. They are checked before anything is replaced.
+- **KOReader** can be on the same Kindle. Everything of khome's is in the `khome`
+  folder; a `koreader` folder of your own is never touched.
+- **Coming from khome 0.4.1:** update from Settings as usual. At its first start khome
+  moves your settings, reading history, fonts and apps out of the old `koreader`
+  folder into its own and removes the old folder.
+- **Coming from khome 0.4.0 or older:** that version can't fetch this one by itself
+  (Updates says the download isn't a khome package). Copy the new download to the
+  Kindle as in step 3, once, and restart; the same move happens. Later updates work
+  from Settings again.
 - **Uninstall:** tap **khome - Uninstall** in the Library and restart.
 
 ## Older jailbreaks (KUAL)
@@ -104,10 +113,17 @@ away.
 3. **Open khome.** It is in the PocketBook's apps, under the ones you added yourself.
    The first start walks you through language, Wi-Fi, the clock and reading size.
 
-If KOReader was already on the PocketBook, khome uses its folder and keeps its
-settings. The old **KOReader** entry in the apps still works and opens the same
-reader without khome's screens; delete `applications/koreader.app` if you don't want
-two entries.
+KOReader can be on the same PocketBook. Everything of khome's is in
+`applications/khome` and `applications/khome.app`; KOReader's folder, its entry in the
+apps and its settings are never touched, and the two share nothing.
+
+**Coming from khome 0.4.1:** update from Settings as usual. **From 0.4.0 or older:**
+that version can't fetch this one by itself; copy the new download over as in step 2,
+once, and open khome. Either way, at its first start it moves your settings, reading
+history, fonts and apps out of `applications/koreader` (where khome used to live)
+into its own folder and removes the old one. Later updates work from Settings again. If you had KOReader before khome, its entry in the apps
+(`applications/koreader.app`) has nothing left to open after the move: delete it, or
+install KOReader again to have both.
 
 ### Starting khome with the PocketBook
 
@@ -128,5 +144,5 @@ Ways back, from gentlest to most thorough. None of them loses a book.
 ### Removing khome from a PocketBook
 
 Turn off **Start khome when the PocketBook starts** if it is on. Then, from a
-computer, delete `applications/khome.app`, the `applications/koreader` folder and
-`system/bin/koreader.app`. Your books are untouched.
+computer, delete `applications/khome.app`, the `applications/khome` folder and
+`system/bin/khome.app`. Your books are untouched.

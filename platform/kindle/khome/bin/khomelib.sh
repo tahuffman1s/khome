@@ -18,8 +18,11 @@ INPUT_GLOB="${KHOME_INPUT_GLOB:-/dev/input/event*}"
 KPM="${KHOME_KPM:-/var/local/kmc/bin/kpm}"
 
 KHOME_DIR="$US/khome"
-KOREADER_DIR="$US/koreader"
+# The reading engine (this KOReader fork) lives inside khome's own folder: a KOReader
+# the owner installs for themselves ($US/koreader) is theirs, and khome never touches it.
+KOREADER_DIR="$KHOME_DIR/reader"
 KOREADER_SH="$KOREADER_DIR/koreader.sh"
+OLD_KOREADER_DIR="$US/koreader"       # where khome 0.4 and older kept the engine
 LOG="$KHOME_DIR/khome.log"
 STATE_DIR="$VAR_LOCAL/khome"
 FAILS_FILE="$STATE_DIR/fails"
@@ -120,6 +123,64 @@ msleep() {
     else
         sleep "$((($1 + 999) / 1000))"
     fi
+}
+
+# --- moving in from khome 0.4 and older ----------------------------------------------
+#
+# Those versions kept the reading engine, and with it the settings, reading history,
+# fonts, dictionaries and installed apps, in $US/koreader. The first start of a newer
+# khome moves all of that into khome's own folder and removes the old copy of the
+# engine. Only a folder that khome itself made (it holds khome's version file) is
+# ever looked at; a KOReader of the owner's own is left exactly as it is.
+
+# Moves everything from one folder into another that the other doesn't have yet. What
+# both have stays as it is in the other: those are the files the new version ships.
+kh_merge_into() { # from to
+    [ -d "$1" ] || return 1
+    mkdir -p "$2" "$RUN_DIR" 2>/dev/null || return 1
+    kh_list="$RUN_DIR/merge.list"
+    kh_bad="$RUN_DIR/merge.failed"
+    rm -f "$kh_bad"
+    # Whole folders first (parents come before what is inside them), then single files.
+    (cd "$1" && find . -type d) >"$kh_list" 2>/dev/null || return 1
+    while IFS= read -r kh_f; do
+        [ "$kh_f" = . ] && continue
+        [ -d "$1/$kh_f" ] || continue # went along with its parent
+        [ -e "$2/$kh_f" ] && continue
+        mv "$1/$kh_f" "$2/$kh_f" 2>/dev/null || : >"$kh_bad"
+    done <"$kh_list"
+    (cd "$1" && find . ! -type d) >"$kh_list" 2>/dev/null || return 1
+    while IFS= read -r kh_f; do
+        [ -e "$2/$kh_f" ] && continue
+        mv "$1/$kh_f" "$2/$kh_f" 2>/dev/null || : >"$kh_bad"
+    done <"$kh_list"
+    rm -f "$kh_list"
+    if [ -e "$kh_bad" ]; then
+        rm -f "$kh_bad"
+        return 1
+    fi
+    return 0
+}
+
+kh_move_in() {
+    [ -f "$OLD_KOREADER_DIR/khome-version" ] || return 0
+    # Without the new engine in place there is nothing to move into.
+    [ -f "$KOREADER_DIR/reader.lua" ] || return 0
+    log "Moving settings and add-ons from the old place ($OLD_KOREADER_DIR) into $KOREADER_DIR."
+    if ! kh_merge_into "$OLD_KOREADER_DIR" "$KOREADER_DIR"; then
+        sync
+        log "Not everything could be moved; the old folder is kept and khome tries again at its next start."
+        return 1
+    fi
+    rm -rf "${OLD_KOREADER_DIR:?}"
+    # The old versions also shipped KOReader's own menu entry for KUAL, which started
+    # the engine from the old place. With that gone, the entry would do nothing.
+    if [ ! -e "$OLD_KOREADER_DIR" ] && [ -f "$US/extensions/koreader/bin/koreader-ext.sh" ]; then
+        rm -rf "${US:?}/extensions/koreader"
+    fi
+    sync
+    log "Moved in. khome now lives in $KHOME_DIR only."
+    return 0
 }
 
 is_rootless() {

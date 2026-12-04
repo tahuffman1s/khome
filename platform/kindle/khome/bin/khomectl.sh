@@ -159,7 +159,7 @@ do_uninstall() {
     log "Uninstalled."
     echo ""
     echo "Done. Your Kindle starts the normal way again, and your books are untouched."
-    echo "To remove khome completely, delete the khome and koreader folders from a computer."
+    echo "To remove khome completely, delete the khome folder from a computer."
 }
 
 do_start() {

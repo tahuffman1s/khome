@@ -9,7 +9,7 @@ says "Kindle", shows something only a Kindle has, or can't be built.
 
     (825x1200 at 150 dpi is an InkPad Lite.)
 
-    Add -e KHOME_US=<dir> -e KHOME_KOREADER_DIR=<dir>/applications/koreader, with
+    Add -e KHOME_US=<dir> -e KHOME_KOREADER_DIR=<dir>/applications/khome, with
     khome/boot-forwarder.sh in that folder, to also try "Start khome when the
     PocketBook starts" against that fake storage.
 --]]

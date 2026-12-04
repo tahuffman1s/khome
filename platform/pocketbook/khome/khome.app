@@ -27,7 +27,11 @@ export LC_ALL="en_US.UTF-8"
 
 EXT1="${KHOME_US:-/mnt/ext1}"
 TMP="${KHOME_VAR_TMP:-/tmp}"
-KOREADER_DIR="${KHOME_KOREADER_DIR:-$EXT1/applications/koreader}"
+# The reading engine (this KOReader fork) has its own folder next to this launcher. A
+# KOReader the owner installs for themselves (applications/koreader) is theirs: khome
+# never touches it.
+KOREADER_DIR="${KHOME_KOREADER_DIR:-$EXT1/applications/khome}"
+OLD_KOREADER_DIR="${KHOME_OLD_KOREADER_DIR:-$EXT1/applications/koreader}" # khome 0.4 and older
 STOCK_HOME="${KHOME_STOCK_HOME:-/ebrmain/bin/bookshelf.app}"
 INSTALLED="$EXT1/applications/khome.app"
 SH="${KHOME_SH:-/bin/sh}"
@@ -162,6 +166,61 @@ if [ -x /mnt/secure/su ] && [ -z "$KHOME_US" ]; then
     /mnt/secure/su /bin/chmod 644 /dev/input/* >/dev/null 2>&1
 fi
 
+# --- moving in from khome 0.4 and older ----------------------------------------------
+#
+# Those versions kept the reading engine, and with it the settings, reading history,
+# fonts, dictionaries and installed apps, in applications/koreader. The first start of
+# a newer khome moves all of that into khome's own folder and removes the old copy of
+# the engine. Only a folder that khome itself made (it holds khome's version file) is
+# ever looked at; a KOReader of the owner's own is left exactly as it is.
+
+# Moves everything from one folder into another that the other doesn't have yet. What
+# both have stays as it is in the other: those are the files the new version ships.
+merge_into() { # from to
+    [ -d "$1" ] || return 1
+    mkdir -p "$2" 2>/dev/null || return 1
+    m_list="$TMP/khome-merge.list"
+    m_bad="$TMP/khome-merge.failed"
+    rm -f "$m_bad"
+    # Whole folders first (parents come before what is inside them), then single files.
+    (cd "$1" && find . -type d) >"$m_list" 2>/dev/null || return 1
+    while IFS= read -r m_f; do
+        [ "$m_f" = . ] && continue
+        [ -d "$1/$m_f" ] || continue # went along with its parent
+        [ -e "$2/$m_f" ] && continue
+        mv "$1/$m_f" "$2/$m_f" 2>/dev/null || : >"$m_bad"
+    done <"$m_list"
+    (cd "$1" && find . ! -type d) >"$m_list" 2>/dev/null || return 1
+    while IFS= read -r m_f; do
+        [ -e "$2/$m_f" ] && continue
+        mv "$1/$m_f" "$2/$m_f" 2>/dev/null || : >"$m_bad"
+    done <"$m_list"
+    rm -f "$m_list"
+    if [ -e "$m_bad" ]; then
+        rm -f "$m_bad"
+        return 1
+    fi
+    return 0
+}
+
+move_in() {
+    [ -f "$OLD_KOREADER_DIR/khome-version" ] || return 0
+    # Without the new engine in place there is nothing to move into.
+    engine_present || return 0
+    say "Moving khome into its own folder..." "This takes a moment."
+    if ! merge_into "$OLD_KOREADER_DIR" "$KOREADER_DIR"; then
+        sync
+        log "Not everything could be moved from $OLD_KOREADER_DIR; it is kept, and khome tries again at its next start."
+        return 1
+    fi
+    rm -rf "${OLD_KOREADER_DIR:?}"
+    sync
+    log "Moved in from $OLD_KOREADER_DIR. khome now lives in $KOREADER_DIR only."
+    return 0
+}
+
+move_in
+
 echo $$ >"$TMP/khome.pid"
 trim_log
 
@@ -206,21 +265,9 @@ apply_update() {
         update_discard "the package can't be read"
         return 1
     fi
-    # This version keeps the reading engine in applications/koreader; the versions
-    # after it keep it in khome's own folder, applications/khome. Both kinds of
-    # package are installed here. After one of the new kind, that version's own start
-    # moves the settings over and removes the old folder: nothing of it is removed here.
-    if grep -qx 'applications/khome/reader.lua' "$list" &&
-        grep -qx 'applications/khome/khome-version' "$list" &&
-        grep -qx 'applications/khome.app' "$list"; then
-        new_dir="$EXT1/applications/khome"
-        stale='^applications/(khome/|khome\.app$)'
-    elif grep -qx 'applications/koreader/reader.lua' "$list" &&
-        grep -qx 'applications/koreader/khome-version' "$list" &&
-        grep -qx 'applications/khome.app' "$list"; then
-        new_dir="$KOREADER_DIR"
-        stale='^applications/(koreader/|khome\.app$)'
-    else
+    if ! grep -qx 'applications/khome/reader.lua' "$list" ||
+        ! grep -qx 'applications/khome/khome-version' "$list" ||
+        ! grep -qx 'applications/khome.app' "$list"; then
         update_discard "it isn't a khome package for a PocketBook"
         return 1
     fi
@@ -230,6 +277,11 @@ apply_update() {
     fi
     if grep -q -E '^system/bin/(bookshelf|taskmgr|explorer|scanner|mpd|front-light)\.app$' "$list"; then
         update_discard "it would replace a part of the PocketBook's own software"
+        return 1
+    fi
+    # KOReader's places are not khome's.
+    if grep -q -E '^(applications/koreader(/|\.app$)|system/bin/koreader\.app$)' "$list"; then
+        update_discard "it would write over KOReader"
         return 1
     fi
 
@@ -245,9 +297,9 @@ apply_update() {
         return 1
     fi
     # Files the old version shipped and the new one doesn't.
-    if [ -f "$old_index" ] && [ -f "$new_dir/ota/package.index" ]; then
-        grep -xvFf "$new_dir/ota/package.index" "$old_index" |
-            grep -E "$stale" |
+    if [ -f "$old_index" ] && [ -f "$KOREADER_DIR/ota/package.index" ]; then
+        grep -xvFf "$KOREADER_DIR/ota/package.index" "$old_index" |
+            grep -E '^applications/(khome/|khome\.app$)' |
             while IFS= read -r f; do
                 case "$f" in '' | *..*) continue ;; esac
                 rm -f "${EXT1:?}/${f:?}"
@@ -256,12 +308,12 @@ apply_update() {
     rm -f "$UPDATE_ZIP" "$UPDATE_ZIP.sha256" "$list" "$old_index"
     # The forwarder in the firmware's slot is ours to keep current, when it is ours.
     slot="$EXT1/system/bin/bookshelf.app"
-    fresh="$new_dir/khome/boot-forwarder.sh"
+    fresh="$KOREADER_DIR/khome/boot-forwarder.sh"
     if [ -f "$slot" ] && [ -f "$fresh" ] && grep -q '^# khome-boot-forwarder' "$slot" 2>/dev/null; then
         cmp -s "$slot" "$fresh" || cp -f "$fresh" "$slot"
     fi
     sync
-    log "Updated to $(head -n 1 "$new_dir/khome-version" 2>/dev/null)."
+    log "Updated to $(head -n 1 "$KOREADER_DIR/khome-version" 2>/dev/null)."
     return 0
 }
 

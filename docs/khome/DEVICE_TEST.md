@@ -14,7 +14,7 @@ date; write down anything that differs.
   `TROUBLESHOOTING.md` first.
 - Nothing below is destructive on its own, but the first boot test is the risky one.
   Do it with Jobman's recovery installed if possible.
-- If SSH is available, `tail -f /mnt/us/khome/khome.log` and `/mnt/us/koreader/crash.log`
+- If SSH is available, `tail -f /mnt/us/khome/khome.log` and `/mnt/us/khome/reader/crash.log`
   while testing.
 
 Commands marked `ssh$` are for a root shell on the Kindle.
@@ -37,8 +37,15 @@ Commands marked `ssh$` are for a root shell on the Kindle.
 
 ## B. Install
 
-- [ ] Copy the release zip's contents to the Kindle. `khome`, `koreader`, `documents`
-      and `extensions` land at the top of the drive.
+- [ ] Copy the release zip's contents to the Kindle. `khome`, `documents` and
+      `extensions` land at the top of the drive.
+- [ ] Coming from khome 0.4.1 by Settings → Updates (not by copying): the update goes
+      in, khome starts by itself afterwards, the settings, reading history, fonts and
+      installed apps are all there, and the `koreader` folder is gone.
+- [ ] Coming from khome 0.4.0 or older by copying (a `koreader` folder that was
+      khome's): the same after the first start.
+- [ ] With a KOReader of your own in `koreader`: it is exactly as it was after khome
+      has started, updated and been uninstalled.
 - [ ] Open **khome - Check Versions**: firmware, the right build, installed version.
 - [ ] Open **khome - Install**: six numbered steps, all OK, then the Kindle restarts.
 - [ ] `ssh$ ls -l /etc/upstart/khome.conf` exists; `mntroot` left the system read-only.
@@ -197,7 +204,13 @@ PocketBook's own "reset settings" (books are kept).
       storage appears on the computer, and afterwards khome opens again from the apps.
 - [ ] Sleep and wake with the power button and the cover: khome is still there, and the
       light is as it was.
-- [ ] "Open with KOReader" from the PocketBook's own library opens the book in khome.
+- [ ] "Open with" from the PocketBook's own library offers khome and opens the book in it.
+- [ ] Coming from khome 0.4.1 by Settings → Updates, and from 0.4.0 or older by
+      copying (`applications/koreader` was khome's): the first
+      start says it is moving, the settings, history and installed apps are all there
+      afterwards, and `applications/koreader` is gone.
+- [ ] With a KOReader of your own installed next to khome: both open from the apps,
+      each with its own settings, and updating khome changes nothing of KOReader's.
 - [ ] Put a file named `KHOME_SAFE` on the storage: khome starts without add-ons, once.
 
 **P2. Updates**
@@ -224,7 +237,7 @@ PocketBook's own "reset settings" (books are kept).
 - [ ] Restart khome (Settings) brings khome back, not the PocketBook's home.
 - [ ] Sleep, wake, power off and on: all as before.
 - [ ] `KHOME_OFF` on the storage, restart: the PocketBook's own home. Remove it: khome.
-- [ ] Rename `applications/koreader/luajit`, restart three times: the PocketBook's own
+- [ ] Rename `applications/khome/luajit`, restart three times: the PocketBook's own
       home comes back by itself (and at once: khome's files are missing). Put it back.
 - [ ] Hold power to force a restart three times without touching khome in between: the
       fourth start is the PocketBook's own home. Open khome from the apps, tap

@@ -72,7 +72,7 @@ case "$CMD" in
         ;;
     log)
         n="${1:-60}"
-        devn "for f in /mnt/ext1/applications/koreader/crash.log /mnt/us/koreader/crash.log /mnt/us/khome/khome.log; do
+        devn "for f in /mnt/ext1/applications/khome/crash.log /mnt/us/khome/reader/crash.log /mnt/us/khome/khome.log; do
                  [ -f \"\$f\" ] && { echo \"== \$f\"; tail -n $n \"\$f\"; }; done"
         ;;
     sh)

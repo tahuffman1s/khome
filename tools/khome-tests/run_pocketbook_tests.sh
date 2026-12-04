@@ -43,14 +43,14 @@ BB_SH="$BASE/bb/sh"
 setup() { # name, plan lines...
     T="$BASE/$1"; shift
     E="$T/ext1"
-    K="$E/applications/koreader"
+    K="$E/applications/khome"
     rm -rf "$T"
     mkdir -p "$K/ota" "$K/khome" "$E/system/bin" "$T/tmp" "$T/bin"
     cp "$SRC/khome.app" "$E/applications/khome.app"
     cp "$SRC/bookshelf.app" "$K/khome/boot-forwarder.sh"
     echo "v0.2.0" >"$K/khome-version"
     echo "ELF" >"$K/luajit"
-    printf 'applications/khome.app\napplications/koreader/reader.lua\napplications/koreader/old-file.lua\n' >"$K/ota/package.index"
+    printf 'applications/khome.app\napplications/khome/reader.lua\napplications/khome/old-file.lua\n' >"$K/ota/package.index"
     echo "old" >"$K/old-file.lua"
     : >"$T/plan"
     for l in "$@"; do echo "$l" >>"$T/plan"; done
@@ -112,37 +112,16 @@ reboot_device() { rm -rf "${T:?}/tmp"; mkdir -p "$T/tmp"; }
 mkzip() { # name, version, files... (paths inside the package)
     name="$1"; version="$2"; shift 2
     w="$T/build-$name"
-    rm -rf "$w"; mkdir -p "$w/applications/koreader/ota" "$w/applications/koreader/khome" "$w/system/bin"
-    echo "#!/bin/sh" >"$w/applications/koreader/reader.lua.new"
-    cp "$K/reader.lua" "$w/applications/koreader/reader.lua"
-    cp "$K/fbink" "$K/unpack" "$K/luajit" "$w/applications/koreader/"
-    cp "$SRC/khome.app" "$w/applications/khome.app"
-    cp "$SRC/bookshelf.app" "$w/applications/koreader/khome/boot-forwarder.sh"
-    echo "# forwarder of $version" >>"$w/applications/koreader/khome/boot-forwarder.sh"
-    echo "$version" >"$w/applications/koreader/khome-version"
-    cp "$SRC/system_koreader.app" "$w/system/bin/koreader.app"
-    rm -f "$w/applications/koreader/reader.lua.new"
-    for f in "$@"; do
-        mkdir -p "$w/$(dirname "$f")"
-        echo "extra $version" >"$w/$f"
-    done
-    (cd "$w" && find applications -type f | sort >applications/koreader/ota/package.index.tmp &&
-        mv applications/koreader/ota/package.index.tmp applications/koreader/ota/package.index &&
-        echo applications/koreader/ota/package.index >>applications/koreader/ota/package.index &&
-        zip -q -r "$T/$name.zip" .)
-}
-# A package of the versions after this one: the engine in khome's own folder,
-# applications/khome, and nothing named like KOReader's files.
-mkzip_next() { # name, version, files...
-    name="$1"; version="$2"; shift 2
-    w="$T/build-$name"
     rm -rf "$w"; mkdir -p "$w/applications/khome/ota" "$w/applications/khome/khome" "$w/system/bin"
-    cp "$K/reader.lua" "$K/fbink" "$K/unpack" "$K/luajit" "$w/applications/khome/"
+    echo "#!/bin/sh" >"$w/applications/khome/reader.lua.new"
+    cp "$K/reader.lua" "$w/applications/khome/reader.lua"
+    cp "$K/fbink" "$K/unpack" "$K/luajit" "$w/applications/khome/"
     cp "$SRC/khome.app" "$w/applications/khome.app"
     cp "$SRC/bookshelf.app" "$w/applications/khome/khome/boot-forwarder.sh"
     echo "# forwarder of $version" >>"$w/applications/khome/khome/boot-forwarder.sh"
     echo "$version" >"$w/applications/khome/khome-version"
-    printf '#!/bin/sh\nexec /bin/sh /mnt/ext1/applications/khome.app "$@"\n' >"$w/system/bin/khome.app"
+    cp "$SRC/system_khome.app" "$w/system/bin/khome.app"
+    rm -f "$w/applications/khome/reader.lua.new"
     for f in "$@"; do
         mkdir -p "$w/$(dirname "$f")"
         echo "extra $version" >"$w/$f"
@@ -289,9 +268,58 @@ check "closed while a computer borrows the storage: khome waits and starts again
 check "logged" log_has "The storage is back"
 check "nothing was treated as a crash" sh -c "! grep -q 'unexpectedly' '$K/khome.log'"
 
+echo "Coming from khome 0.4 or older (the engine was in applications/koreader)"
+# What such a PocketBook looks like once the new release has been copied onto it.
+old_install() {
+    O="$E/applications/koreader"
+    mkdir -p "$O/settings" "$O/plugins/khome.koplugin" "$O/plugins/mine.koplugin" "$O/khome-apps/browser" "$O/ota"
+    echo "v0.4.0" >"$O/khome-version"; echo "old engine" >"$O/reader.lua"; echo "ELF" >"$O/luajit"
+    echo 'return { mine = true }' >"$O/settings.reader.lua"; echo "a setting" >"$O/settings/one.lua"
+    echo "old plugin" >"$O/plugins/khome.koplugin/main.lua"; echo "my plugin" >"$O/plugins/mine.koplugin/main.lua"
+    echo "an app" >"$O/khome-apps/browser/main.lua"; echo "old log" >"$O/khome.log"; echo 2 >"$O/khome.fails"
+    mkdir -p "$K/plugins/khome.koplugin"; echo "new plugin" >"$K/plugins/khome.koplugin/main.lua"
+    printf '#!/bin/sh\nexec /bin/sh /mnt/ext1/applications/khome.app "$@"\n' >"$E/system/bin/koreader.app"
+}
+setup movein "0 none"; old_install
+launch
+check "khome started, from its own folder" sh -c "[ $(calls) = 1 ] && grep -q 'cwd=$K' '$T/calls'"
+check "settings came along" sh -c "grep -q mine '$K/settings.reader.lua' && [ -f '$K/settings/one.lua' ]"
+check "the owner's plugin and installed app came along" sh -c "[ -f '$K/plugins/mine.koplugin/main.lua' ] && [ -f '$K/khome-apps/browser/main.lua' ]"
+check "the log and the count of failed starts came along" sh -c "grep -q 'old log' '$K/khome.log' && [ -f '$K/khome.fails' ]"
+check "what the new version ships was not replaced by the old copy" sh -c "! grep -q 'old engine' '$K/reader.lua' && grep -q 'new plugin' '$K/plugins/khome.koplugin/main.lua'"
+check "the old folder is gone" [ ! -e "$E/applications/koreader" ]
+check "the old 'open with' forwarder still leads to khome" grep -q "applications/khome.app" "$E/system/bin/koreader.app"
+check "said so on screen, and logged" sh -c "grep -q 'own folder' '$T/screen' && grep -q 'Moved in' '$K/khome.log'"
+setup movein-boot "0 stock"; old_install
+launch --boot
+check "the same when started as the home screen" sh -c "[ $(calls) = 1 ] && grep -q mine '$K/settings.reader.lua' && [ ! -e '$E/applications/koreader' ]"
+
+echo "A KOReader of the owner's own, next to khome"
+setup beside "0 none"
+mkdir -p "$E/applications/koreader/settings"
+echo "KOReader's own" >"$E/applications/koreader/reader.lua"; echo "ELF" >"$E/applications/koreader/luajit"
+echo 'return { theirs = true }' >"$E/applications/koreader/settings.reader.lua"
+echo "KOReader's launcher" >"$E/applications/koreader.app"; echo "KOReader's own" >"$E/system/bin/koreader.app"
+(cd "$E" && find applications/koreader applications/koreader.app system -type f | sort | while read -r f; do sha256sum "$f"; done) >"$T/before"
+mkzip new v0.3.0
+stage "$T/new.zip"
+launch
+(cd "$E" && find applications/koreader applications/koreader.app system/bin/koreader.app -type f | sort | while read -r f; do sha256sum "$f"; done) >"$T/after"
+check "khome started and updated itself" sh -c "[ $(calls) = 1 ] && [ \"\$(cat '$K/khome-version')\" = v0.3.0 ]"
+check "KOReader's folder, launcher and 'open with' entry: not one file added, changed or removed" cmp -s "$T/before" "$T/after"
+check "khome took no settings from it" [ ! -e "$K/settings.reader.lua" ]
+check "khome's own 'open with' forwarder arrived under khome's name" grep -q "applications/khome.app" "$E/system/bin/khome.app"
+for stray in applications/koreader/reader.lua applications/koreader.app system/bin/koreader.app; do
+    setup "update-over-koreader" "0 none"
+    mkzip over v0.3.0 "$stray"
+    stage "$T/over.zip"
+    launch
+    check "a package with $stray in it: refused, nothing written" sh -c "[ \"\$(cat '$K/khome-version')\" = v0.2.0 ] && [ ! -e '$E/$stray' ] && grep -q 'write over KOReader' '$K/khome.log'"
+done
+
 echo "Updates"
 setup update-good "85 none" "0 none"
-mkzip new v0.3.0 applications/koreader/new-file.lua
+mkzip new v0.3.0 applications/khome/new-file.lua
 echo "mine" >"$K/settings.reader.lua"
 stage "$T/new.zip"
 launch
@@ -334,7 +362,7 @@ launch
 check "no checksum: nothing unpacked" sh -c "[ \"\$(cat '$K/khome-version')\" = v0.2.0 ] && [ ! -e '$K/ota/khome-update.zip' ]"
 
 setup update-notkhome "0 none"
-mkdir -p "$T/w/applications/koreader"; echo x >"$T/w/applications/koreader/reader.lua"
+mkdir -p "$T/w/applications/khome"; echo x >"$T/w/applications/khome/reader.lua"
 (cd "$T/w" && zip -q -r "$T/plain.zip" .)
 stage "$T/plain.zip"
 launch
@@ -368,31 +396,6 @@ mkzip new v0.3.0
 stage "$T/new.zip"
 launch --boot
 check "as the home screen, too, the update goes in first" sh -c "[ \"\$(cat '$K/khome-version')\" = v0.3.0 ] && [ $(calls) = 1 ]"
-
-echo "An update to the versions that keep everything in khome's own folder"
-setup update-next "0 none"
-mkzip_next next v0.5.0
-echo "mine" >"$K/settings.reader.lua"
-stage "$T/next.zip"
-launch
-check "the new engine is in applications/khome" [ "$(cat "$E/applications/khome/khome-version" 2>/dev/null)" = v0.5.0 ]
-check "the old folder is left whole for the new version to move in from" sh -c "[ \"\$(cat '$K/khome-version')\" = v0.2.0 ] && [ -f '$K/reader.lua' ] && [ -f '$K/old-file.lua' ] && [ \"\$(cat '$K/settings.reader.lua')\" = mine ]"
-check "the package is removed afterwards" sh -c "[ ! -e '$K/ota/khome-update.zip' ] && [ ! -e '$K/ota/khome-update.zip.sha256' ]"
-check "logged" log_has "Updated to v0.5.0"
-check "no start-with-the-PocketBook file appeared by itself" [ ! -e "$E/system/bin/bookshelf.app" ]
-
-setup update-next-slot "0 none"
-mkzip_next next v0.5.0
-cp "$K/khome/boot-forwarder.sh" "$E/system/bin/bookshelf.app"
-stage "$T/next.zip"
-launch
-check "our own forwarder in the firmware's slot is brought up to date from the new place" grep -q "forwarder of v0.5.0" "$E/system/bin/bookshelf.app"
-
-setup update-next-home "0 none"
-mkzip_next home v0.5.0 system/bin/bookshelf.app
-stage "$T/home.zip"
-launch
-check "such a package that brings its own home screen: refused" sh -c "[ ! -e '$E/applications/khome' ] && [ ! -e '$E/system/bin/bookshelf.app' ]"
 
 echo "The boot forwarder (system/bin/bookshelf.app)"
 # The real file, with its two fixed paths pointed at the fake device.

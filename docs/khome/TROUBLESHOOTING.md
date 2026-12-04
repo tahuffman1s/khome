@@ -44,7 +44,7 @@ when the one you want is highlighted.
 
 1. Connect the Kindle to a computer and look at the top of its drive.
    - A file or folder named `KHOME_OFF` means starting at boot is switched off. Delete it.
-   - If the `khome` or `koreader` folder is missing, copy the khome download to the
+   - If the `khome` folder is missing, copy the khome download to the
      Kindle again.
 2. Open **khome - Install** in the Library. It is safe to run again; it repairs
    whatever is missing and tells you what it found.
@@ -84,12 +84,12 @@ This should not be possible short of a damaged system, but in order:
 Open **khome - Uninstall** in the Library (or use **Uninstall khome** in Recovery),
 then restart. This removes the one file khome added to the Kindle's system. Your
 books, settings and khome's own files stay on the drive; to remove them too, delete
-the `khome` and `koreader` folders and the `khome` items in `documents` from a
+the `khome` folder and the `khome` items in `documents` from a
 computer.
 
 ## What to send when asking for help
 
-- `khome/khome.log` and `koreader/crash.log` from the Kindle's drive.
+- `khome/khome.log` and `khome/reader/crash.log` from the Kindle's drive.
 - The output of **khome - Check Versions**.
 - The Kindle model, and what you did just before the problem.
 
@@ -108,6 +108,6 @@ everything. None of this loses your books.
 | Nothing above works | From a computer: put an empty file named `KHOME_OFF` at the top of the storage, or delete `system/bin/bookshelf.app`, and restart. Last resort: the PocketBook's own "reset settings", which removes khome's start file and keeps your books. |
 | An update didn't install | Open Updates and try again. The download is checked twice before anything is replaced; a damaged one is thrown away. |
 
-What to send when asking for help: `applications/koreader/khome.log` and
-`applications/koreader/crash.log`, the model, and the firmware version (Settings →
+What to send when asking for help: `applications/khome/khome.log` and
+`applications/khome/crash.log`, the model, and the firmware version (Settings →
 About this PocketBook).

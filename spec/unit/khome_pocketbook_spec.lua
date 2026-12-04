@@ -28,7 +28,7 @@ describe("khome on a PocketBook", function()
         tmp = os.tmpname()
         os.remove(tmp)
         lfs.mkdir(tmp)
-        engine = tmp .. "/applications/koreader"
+        engine = tmp .. "/applications/khome"
         os.execute("mkdir -p '" .. engine .. "/khome'")
         write(engine .. "/khome/boot-forwarder.sh", FORWARDER)
         slot = tmp .. "/system/bin/bookshelf.app"

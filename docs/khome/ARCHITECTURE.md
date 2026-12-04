@@ -23,7 +23,7 @@ upstart ── khome.conf (task, "start on starting lab126_gui")
 | `/mnt/us/khome/release.cfg` | written by the build | Update channel. Replaced by every update. |
 | `/mnt/us/khome/khome.cfg` | copied once from `khome.cfg.sample` | The user's settings. Never shipped, never replaced. |
 | `/mnt/us/khome/khome.log` | | Supervisor, installer and updater log (trimmed to 300 lines) |
-| `/mnt/us/koreader/` | this fork | The reading engine and khome's plugins. `git-rev` is the engine version, `khome-version` is khome's. |
+| `/mnt/us/khome/reader/` | this fork | The reading engine and khome's plugins, with the settings, history, fonts and installed apps. `git-rev` is the engine version, `khome-version` is khome's. Up to khome 0.4 this was `/mnt/us/koreader/`: the supervisor moves what the owner had there into the new place at its first start (`kh_move_in` in `khomelib.sh`), and only when that folder was khome's (it holds `khome-version`). A KOReader of the owner's own in `/mnt/us/koreader/` is never read or written. |
 | `/mnt/us/documents/khome*.sh` | `platform/kindle/khome/documents/` | Library items (scriptlets): khome, Install, Update, Check Versions, Uninstall |
 | `/mnt/us/extensions/khome/` | `platform/kindle/khome/kual-extension/` | The same for KUAL on older jailbreaks |
 | `/var/local/khome/` | | State that must survive reboots: the failed-start counter, store session (mode 600) |
@@ -78,7 +78,7 @@ modules. *Verified:* without that, `powerd` ignores the power button.
 | Recovery ignored for `RECOVERY_TIMEOUT` seconds, or it cannot be drawn | The Kindle's interface starts |
 | A file or folder `KHOME_RECOVERY` (or `RECOVERY`) on the drive | Recovery at the next start |
 | A file or folder `KHOME_OFF` on the drive | The Kindle boots stock; khome only from its Library item |
-| The `khome` or `koreader` folder is deleted | The boot job does nothing: stock boot |
+| The `khome` folder is deleted | The boot job does nothing: stock boot |
 | khome's own shell library is missing | The supervisor asks for the Kindle's interface and exits |
 
 A start counts as healthy after `HEALTHY_AFTER` seconds; that resets the counter.
@@ -129,19 +129,17 @@ built-in list) and user patches are skipped. Nothing is written to settings.
 - `khomeupdate.sh` is the only updater. It picks the build like `Kindle:otaModel`,
   refuses tags that are not khome releases and zips that are not khome packages,
   requires a published sha256, resumes partial downloads, unpacks over the existing
-  folders and removes files the new version no longer ships. KOReader's OTA is off on
+  folders and removes files the new version no longer ships. A package with a file
+  outside `khome/`, `documents/khome*` and `extensions/khome/` is refused. KOReader's OTA is off on
   Kindle.
 - From the UI, `Device:khomeRequest("update")` leaves a request and quits; the
   supervisor runs the updater with progress on screen, then re-executes itself from the
   new version's scripts.
-- **0.4.1 is the step to the versions after it**, which keep everything in khome's own
-  folder (the engine in `khome/reader` on a Kindle, `applications/khome` on a
-  PocketBook) and ship nothing named like KOReader's files. The updaters up to 0.4.0
-  take such a package for something that isn't khome. 0.4.1's install both kinds
-  (`khomeupdate.sh`; `apply_update` in `khome.app`): a package of the new kind may only
-  have files in khome's own places, and the old engine folder is left whole, because
-  the new version's own start moves the settings out of it and removes it. A device
-  has to be on 0.4.1 before a later version can be installed from Settings.
+- Up to 0.4.1 the engine was in `koreader/` (`applications/koreader` on a PocketBook).
+  The updaters up to 0.4.0 take today's packages for something that isn't khome;
+  0.4.1's install them and leave the old engine folder whole, and this version's first
+  start moves the settings out of it (`kh_move_in`; `move_in` in `khome.app`). So the
+  way here from Settings goes through 0.4.1; from anything older it is a copy by hand.
 
 ## Sleep-screen pictures and Reader Backdrop
 
@@ -288,7 +286,7 @@ device; `DEVICE_TEST.md` section P is the list of what must be proven.
 
 ```
 PocketBook's apps ── applications/khome.app            the launcher (KHOME=1)
-                       └─ reader.lua + plugins          in applications/koreader
+                       └─ reader.lua + plugins          in applications/khome
 firmware, at boot ── system/bin/bookshelf.app           only if the owner turned it on:
                        └─ exec khome.app --boot          a 3-line forwarder (KHOME_BOOT=1)
                             ├─ reader.lua + plugins
@@ -298,10 +296,10 @@ firmware, at boot ── system/bin/bookshelf.app           only if the owner tu
 | On the PocketBook | From | What |
 |---|---|---|
 | `applications/khome.app` | `platform/pocketbook/khome/khome.app` | The launcher: the one entry in the apps list. Runs from a copy in `/tmp`. |
-| `applications/koreader/` | this fork | Engine and plugins. Settings live here too (the storage is FAT). |
-| `applications/koreader/khome/boot-forwarder.sh`, `release.cfg` | `platform/pocketbook/khome/bookshelf.app`, `release.cfg` | The forwarder, kept here until asked for; the update channel. |
-| `applications/koreader/khome.log`, `khome.fails`, `khome.stock-once` | | Launcher log, count of unusable starts, "the PocketBook's home next time". |
-| `system/bin/koreader.app` | `platform/pocketbook/khome/system_koreader.app` | "Open with KOReader" from the PocketBook's library: forwards to the launcher. |
+| `applications/khome/` | this fork | Engine and plugins. Settings live here too (the storage is FAT). Up to khome 0.4 this was `applications/koreader/`: the launcher moves what the owner had there into the new place at its first start (`move_in`), and only when that folder was khome's (it holds `khome-version`). A KOReader of the owner's own (`applications/koreader/`, `applications/koreader.app`, `system/bin/koreader.app`) is never read or written, and an update that carries any of those names is refused. |
+| `applications/khome/khome/boot-forwarder.sh`, `release.cfg` | `platform/pocketbook/khome/bookshelf.app`, `release.cfg` | The forwarder, kept here until asked for; the update channel. |
+| `applications/khome/khome.log`, `khome.fails`, `khome.stock-once` | | Launcher log, count of unusable starts, "the PocketBook's home next time". |
+| `system/bin/khome.app` | `platform/pocketbook/khome/system_khome.app` | "Open with" from the PocketBook's library: forwards to the launcher. |
 | `system/bin/bookshelf.app` | copied by khome when the owner turns the switch on | The forwarder, in the firmware's slot. Never in a release zip. |
 
 What differs from a Kindle is in one table, `khome_platform.lua` (name, paths,
@@ -466,8 +464,6 @@ checks the sum again when the device has `sha256sum`, refuses anything that isn'
 khome package, has files outside `applications/` and `system/`, or brings a file for
 the firmware's own slots, unpacks with khome's `unpack`, and removes files the new
 version no longer ships. Upstream KOReader's updater is off on PocketBook too.
-From 0.4.1 the launcher also installs the packages of the versions after it (see
-"Versions and updates" above).
 
 ### Credentials
 

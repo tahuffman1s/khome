@@ -94,7 +94,7 @@ end
 
 --- One short phrase for a package's row.
 function Apps.packageState(pkg)
-    if pkg.protected then return _("Part of khome") end
+    if pkg.protected then return _("Separate from khome") end
     if pkg.upgradable then return _("Update ready") end
     if pkg.installed then return _("Installed") end
     return _("Not installed")
@@ -115,7 +115,7 @@ function Apps.packagePage(shell, pkg)
                 table.insert(rows, Kit.row{ title = _("Newest version"), value = pkg.latest })
             end
             if pkg.protected then
-                table.insert(rows, Kit.textRow(_("This one is part of khome. It is kept up to date by khome's own updates.")))
+                table.insert(rows, Kit.textRow(_("This is its own app, separate from khome. khome doesn't install, update or remove it.")))
                 return rows
             end
             if not plugin then return rows end

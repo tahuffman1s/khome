@@ -30,6 +30,11 @@ end
 local function isKhomeHomeScreen()
     return isKhomeSession() and os.getenv("KHOME_BOOT") == "1"
 end
+-- khome: "open with" goes to khome's own forwarder (system/bin/khome.app), never to a
+--        KOReader that may be installed next to it.
+if isKhomeSession() then
+    app_name = "khome.app"
+end
 -- khome: the PocketBook's own home screen tells the firmware once that it is up, and
 --        only then does the firmware start what the Home button and the "connect to a
 --        computer" window need (MSG_START_SERVICES in PocketBook's inkview.h). As the home

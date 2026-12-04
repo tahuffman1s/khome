@@ -55,15 +55,16 @@ button_y() { # n count
 
 setup() { # name, plan lines...
     T="$BASE/$1"; shift
-    rm -rf "$T"; mkdir -p "$T/us/koreader" "$T/varlocal" "$T/vartmp" "$T/etc_upstart" "$T/stubs" "$T/input"
+    rm -rf "$T"; mkdir -p "$T/us" "$T/varlocal" "$T/vartmp" "$T/etc_upstart" "$T/stubs" "$T/input"
     cp -r "$SRC" "$T/us/khome"
+    mkdir -p "$T/us/khome/reader"
     printf 'MAX_FAILS=3\nHEALTHY_AFTER=2\nRESTART_DELAY=0\nRECOVERY_TIMEOUT=2\nHANDOFF_DELAY=0\n' >"$T/us/khome/khome.cfg"
     : >"$T/input/event0"; : >"$T/input/event1"
     : >"$T/plan"
     for l in "$@"; do echo "$l" >>"$T/plan"; done
     echo "rootfs / ext3 ro 0 0" >"$T/mounts"; echo "fsp $T/us fuse rw 0 0" >>"$T/mounts"
     # Fake koreader.sh. Plan line: "<exit code> <seconds to run> <what happens>"
-    cat >"$T/us/koreader/koreader.sh" <<'EOS'
+    cat >"$T/us/khome/reader/koreader.sh" <<'EOS'
 #!/bin/sh
 echo "args=$* KHOME=$KHOME SAFE=$KHOME_SAFE USB=$KHOME_USB" >>"$FAKE_T/calls"
 line="$(head -n 1 "$FAKE_T/plan")"; sed -i 1d "$FAKE_T/plan"
@@ -136,8 +137,8 @@ EOS
     chmod +x "$T/stubs/"*
     echo "BOOT_IMAGE=/boot quiet" >"$T/cmdline"
     mkdir -p "$T/lib"; touch "$T/lib/ld-linux-armhf.so.3"
-    echo "v2026.07.1_kindlehf" >"$T/us/koreader/git-rev"; echo "x /lib/ld-linux-armhf.so.3 x" >"$T/us/koreader/luajit"
-    echo "v0.1.0" >"$T/us/koreader/khome-version"
+    echo "v2026.07.1_kindlehf" >"$T/us/khome/reader/git-rev"; echo "x /lib/ld-linux-armhf.so.3 x" >"$T/us/khome/reader/luajit"
+    echo "v0.1.0" >"$T/us/khome/reader/khome-version"
 }
 
 kenv() {
@@ -176,7 +177,7 @@ setup killdir "0 0 none"; mkdir "$T/us/KHOME_OFF"; run_sup
 check "no launch" [ "$(count_calls)" = 0 ]
 
 echo "5. khome's files deleted over USB"
-setup nokor; rm -rf "$T/us/koreader"; run_sup
+setup nokor; rm -rf "$T/us/khome/reader"; run_sup
 check "stepped aside for the Kindle interface" [ -f "$T/vartmp/khome.stock" ]
 check "logged why" log_has "files are missing"
 setup nokhome; rm -rf "$T/us/khome/bin/khomelib.sh"; KHOME_NO_STAGE=1 run_sup
@@ -326,7 +327,7 @@ touch "$T/etc_upstart/khome.conf"
 tap 500 "$(button_y 5 6)" >"$T/input/event1"; run_sup
 check "boot job removed" [ ! -f "$T/etc_upstart/khome.conf" ]
 check "stepped aside for the Kindle interface" [ -f "$T/vartmp/khome.stock" ]
-check "books and khome folder untouched" [ -f "$T/us/koreader/koreader.sh" ]
+check "books and khome folder untouched" [ -f "$T/us/khome/reader/koreader.sh" ]
 
 echo "23. Connect to computer (drive lent to the computer), then back"
 setup usb "86 0 none" "0 0 none"
@@ -444,14 +445,14 @@ run_ctl uninstall >/dev/null
 check "boot job removed" [ ! -f "$T/etc_upstart/khome.conf" ]
 check "state removed" [ ! -d "$T/varlocal/khome" ]
 check "no stray requests left on the drive" [ ! -e "$T/us/KHOME_RECOVERY" ]
-check "khome's files and the books left alone" sh -c "[ -f '$T/us/koreader/koreader.sh' ] && [ -f '$T/us/khome/bin/khome.sh' ] && [ -f '$T/us/documents.epub' ]"
+check "khome's files and the books left alone" sh -c "[ -f '$T/us/khome/reader/koreader.sh' ] && [ -f '$T/us/khome/bin/khome.sh' ] && [ -f '$T/us/documents.epub' ]"
 : >"$T/syscalls"; run_ctl uninstall >/dev/null
 check "uninstalling twice is harmless" sh -c "! grep -q mntroot '$T/syscalls'"
 
 echo "32. Install refuses cleanly"
 setup rootless; echo "console=ttyS0 androidboot.veritymode=enforcing" >"$T/cmdline"
 run_ctl install >"$T/out"; check "locked ('rootless') Kindles refused" grep -q rootless "$T/out"; check "  (no boot job written)" [ ! -f "$T/etc_upstart/khome.conf" ]
-setup nokor2; rm -rf "$T/us/koreader"
+setup nokor2; rm -rf "$T/us/khome/reader"
 run_ctl install >"$T/out"; check "no khome build + offline: clear error" sh -c "grep -q \"Turn Wi-Fi on\" '$T/out' && grep -q \"couldn't be set up\" '$T/out'"
 setup notroot; FAKE_UID=1000 run_ctl install >"$T/out"
 check "not root: refused" sh -c "grep -q 'jailbroken' '$T/out' && [ ! -f '$T/etc_upstart/khome.conf' ]"
@@ -486,6 +487,47 @@ run_ctl uninstall >/dev/null
 check "Uninstall leaves someone else's block alone" sh -c "[ -f '$T/usrbin/otav3.bck' ] && [ ! -e '$T/usrbin/otav3' ]"
 setup otanone; mkdir -p "$T/usrbin"; run_ctl ota block >"$T/out"
 check "no updater on this Kindle: clear refusal" grep -q "wasn't found" "$T/out"
+
+echo "34. Coming from khome 0.4 or older (the engine was in the 'koreader' folder)"
+# What such a Kindle looks like once the new release has been copied onto it.
+old_install() {
+    O="$T/us/koreader"
+    mkdir -p "$O/settings" "$O/plugins/khome.koplugin" "$O/plugins/mine.koplugin" "$O/fonts/mine" "$O/khome-apps/vpn" "$T/us/extensions/koreader/bin"
+    echo "v0.4.0" >"$O/khome-version"; echo "old engine" >"$O/reader.lua"; echo "old launcher" >"$O/koreader.sh"
+    echo 'return { mine = true }' >"$O/settings.reader.lua"; echo "history" >"$O/history.lua"
+    echo "a setting" >"$O/settings/one.lua"; echo "old plugin" >"$O/plugins/khome.koplugin/main.lua"
+    echo "my plugin" >"$O/plugins/mine.koplugin/main.lua"; echo "my font" >"$O/fonts/mine/a.ttf"
+    echo "an app" >"$O/khome-apps/vpn/main.lua"; echo "#!/bin/sh" >"$T/us/extensions/koreader/bin/koreader-ext.sh"
+    N="$T/us/khome/reader"
+    mkdir -p "$N/plugins/khome.koplugin" "$N/fonts" "$N/settings"
+    echo "new engine" >"$N/reader.lua"; echo "new plugin" >"$N/plugins/khome.koplugin/main.lua"
+}
+setup movein "0 0 none"; old_install; run_sup
+check "khome started, from its own folder" sh -c "[ $(count_calls) = 1 ] && grep -q 'args=--framework_stop KHOME=1' '$T/calls'"
+check "settings and history came along" sh -c "grep -q mine '$N/settings.reader.lua' && [ -f '$N/history.lua' ] && [ -f '$N/settings/one.lua' ]"
+check "the owner's plugin, font and installed app came along" sh -c "[ -f '$N/plugins/mine.koplugin/main.lua' ] && [ -f '$N/fonts/mine/a.ttf' ] && [ -f '$N/khome-apps/vpn/main.lua' ]"
+check "what the new version ships was not replaced by the old copy" sh -c "grep -q 'new engine' '$N/reader.lua' && grep -q 'new plugin' '$N/plugins/khome.koplugin/main.lua' && ! grep -q 'old launcher' '$N/koreader.sh'"
+check "the old folder is gone" [ ! -e "$T/us/koreader" ]
+check "and with it the KUAL entry that started it" [ ! -e "$T/us/extensions/koreader" ]
+check "khome's own KUAL menu stays" [ -f "$T/us/khome/kual-extension/menu.json" ]
+check "logged" log_has "Moved in"
+setup movein2 "0 0 none"; old_install; run_sup; : >"$T/calls"; echo "0 0 none" >"$T/plan"; rm -f "$T/vartmp/khome.stock" "$T/vartmp/khome.pid"
+mkdir -p "$T/us/koreader"; echo "KOReader's own" >"$T/us/koreader/reader.lua"; run_sup
+check "a KOReader installed afterwards is not khome's: left alone" sh -c "grep -q \"KOReader's own\" '$T/us/koreader/reader.lua' && [ $(count_calls) = 1 ]"
+
+echo "35. A KOReader of the owner's own, next to khome"
+setup beside "0 0 none"
+mkdir -p "$T/us/koreader/settings" "$T/us/extensions/koreader/bin"
+echo "KOReader's own" >"$T/us/koreader/reader.lua"; echo 'return { theirs = true }' >"$T/us/koreader/settings.reader.lua"
+echo "#!/bin/sh" >"$T/us/extensions/koreader/bin/koreader-ext.sh"
+(cd "$T/us" && find koreader extensions -type f | sort | while read -r f; do sha256sum "$f"; done) >"$T/before"
+run_sup
+(cd "$T/us" && find koreader extensions -type f | sort | while read -r f; do sha256sum "$f"; done) >"$T/after"
+check "khome started" [ "$(count_calls)" = 1 ]
+check "KOReader's folder and KUAL entry: not one file added, changed or removed" cmp -s "$T/before" "$T/after"
+check "khome took no settings from it" [ ! -e "$T/us/khome/reader/settings.reader.lua" ]
+run_ctl uninstall >"$T/out"
+check "Uninstall says which folder to delete, and it isn't KOReader's" sh -c "grep -q 'delete the khome folder' '$T/out' && ! grep -q -i koreader '$T/out'"
 
 echo
 echo "passed: $PASS  failed: $FAIL"

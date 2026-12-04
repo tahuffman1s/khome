@@ -82,7 +82,7 @@ Status words: **done** (on a device), **built** (code and off-device tests compl
 | Acceptance | State |
 |---|---|
 | Terminal (InkTerm) | Built and tested in the emulator. |
-| KPM apps | Built: Apps tab lists, installs, updates, opens and removes; `koreader` is "Part of khome". The actions still use the starter's plain result dialogs. |
+| KPM apps | Built: Apps tab lists, installs, updates, opens and removes; `koreader` is "Separate from khome" (khome lives in its own folder and leaves it alone). The actions still use the starter's plain result dialogs. |
 | Plugin manager | Partly: add-ons on/off and safe mode are built. Marking third-party add-ons and installing from a curated list are not. |
 | Framebuffer apps without the Kindle UI | Built in the supervisor; only Jobman uses it from the UI. KPM apps still open through the Kindle UI. |
 | X11/GTK apps | Hand-off to the Kindle UI. No minimal X session. |

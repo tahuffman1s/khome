@@ -177,7 +177,7 @@ describe("khome interface logic", function()
 
     describe("apps", function()
         it("describes an app's state in a word or two", function()
-            assert.are.equal("Part of khome", Apps.packageState({ protected = true, installed = "1.0.0", upgradable = true }))
+            assert.are.equal("Separate from khome", Apps.packageState({ protected = true, installed = "1.0.0", upgradable = true }))
             assert.are.equal("Update ready", Apps.packageState({ installed = "1.0.0", upgradable = true }))
             assert.are.equal("Installed", Apps.packageState({ installed = "1.0.0" }))
             assert.are.equal("Not installed", Apps.packageState({}))

@@ -157,7 +157,8 @@ Three buttons across the top open the tools that come with khome:
 - **Add-ons**: turn extra features on or off. Changes apply when khome restarts.
 
 Below them is every app the Kindle's app manager (KPM) offers, if your jailbreak has
-it, each marked Not installed, Installed, Update ready or Part of khome.
+it, each marked Not installed, Installed or Update ready. KOReader is marked Separate
+from khome: khome leaves it alone.
 
 - **Look for new apps** fetches the latest list. It needs Wi-Fi.
 - **Update all** installs every waiting update.

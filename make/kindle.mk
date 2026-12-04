@@ -24,15 +24,18 @@ update-prepare: all
 	$(SYMLINK) $(KINDLE_DIR)/libkohelper.sh $(INSTALL_DIR)/extensions/koreader/bin/
 	$(SYMLINK) $(KINDLE_DIR)/wmctrl $(INSTALL_DIR)/koreader/
 	# khome: the device side (boot job, supervisor, Recovery, installer, updater) goes
-	#        in khome/, its Library items in documents/, and its KUAL menu in
-	#        extensions/khome (a symlink kept in the source tree, like libkohelper.sh above).
+	#        in khome/, the engine in khome/reader, its Library items in documents/, and
+	#        its KUAL menu in extensions/khome (a symlink kept in the source tree, like
+	#        libkohelper.sh above). Nothing in a release is named like KOReader's files
+	#        (no koreader/, no extensions/koreader), so both can be on one Kindle.
 	rm -rf $(INSTALL_DIR)/khome
 	install -d $(INSTALL_DIR)/khome
+	$(SYMLINK) $(INSTALL_DIR)/koreader $(INSTALL_DIR)/khome/reader
 	$(SYMLINK) $(KHOME_DIR)/bin $(KHOME_DIR)/khome.conf $(KHOME_DIR)/khome.cfg.sample $(INSTALL_DIR)/khome/
 	sed -e 's|^RELEASE_REPO=.*|RELEASE_REPO=$(KHOME_RELEASE_REPO)|' $(KHOME_DIR)/release.cfg > $(INSTALL_DIR)/khome/release.cfg
 	$(SYMLINK) $(KHOME_DIR)/documents $(INSTALL_DIR)/
 
 update-zip: update-prepare
-	$(strip $(call mkupdate,$(KINDLE_PACKAGE))) extensions khome documents $(KINDLE_LEGACY_LAUNCHER)
+	$(strip $(call mkupdate,$(KINDLE_PACKAGE),khome/reader)) khome/bin khome/khome.conf khome/khome.cfg.sample khome/release.cfg extensions/khome documents $(KINDLE_LEGACY_LAUNCHER)
 
 update: update-zip

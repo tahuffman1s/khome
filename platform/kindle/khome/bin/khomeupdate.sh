@@ -19,11 +19,10 @@
 # so settings, history, fonts and add-ons stay; files the new version no longer ships
 # are removed.
 #
-# This version keeps the reading engine in $US/koreader. The versions after it keep
-# everything in khome's own folder (the engine in $US/khome/reader) and ship nothing
-# named like KOReader's files. This updater installs both kinds of package; after one
-# of the new kind, that version's own start moves the settings over and removes the
-# old engine folder, so nothing of the old one is removed here.
+# Everything khome has is in its own folder ($US/khome, the reading engine in
+# $US/khome/reader), plus its Library items and its KUAL menu. A package with a file
+# anywhere else is refused, so a KOReader the owner installed themselves ($US/koreader)
+# can never be written over.
 
 # Paths and URLs can be overridden for testing off-device.
 US="${KHOME_US:-/mnt/us}"
@@ -44,7 +43,7 @@ API_URL="${KHOME_API_URL:-https://api.github.com/repos/$RELEASE_REPO/releases/la
 LATEST_PAGE="${KHOME_LATEST_PAGE:-https://github.com/$RELEASE_REPO/releases/latest}"
 DL_BASE="${KHOME_DL_BASE:-https://github.com/$RELEASE_REPO/releases/download}"
 
-KOREADER_DIR="$US/koreader"
+KOREADER_DIR="$US/khome/reader"
 DL_DIR="$US/khome/download"
 LOG="$US/khome/khome.log"
 LOCK="$VAR_TMP/khome.updating"
@@ -416,23 +415,15 @@ do_update() { # [--force]
 
     listing="$VAR_TMP/khome-zip.list"
     unzip -l "$zip" >"$listing" 2>/dev/null
-    # Where the package puts the engine says which kind it is (see the top of this file).
-    if grep -q " khome/reader/reader.lua$" "$listing" && grep -q " khome/reader/khome-version$" "$listing"; then
-        new_dir="$US/khome/reader"
-        allowed='^(khome/|documents/$|documents/khome|extensions/$|extensions/khome/)'
-        stale='^(extensions/khome/|khome/|documents/khome)'
-    elif grep -q " koreader/reader.lua$" "$listing" && grep -q " koreader/khome-version$" "$listing"; then
-        new_dir="$KOREADER_DIR"
-        allowed='^(koreader|khome|documents|extensions)/'
-        stale='^(koreader/|extensions/koreader/|extensions/khome/|khome/|documents/khome)'
-    else
+    if ! grep -q " khome/reader/reader.lua$" "$listing" || ! grep -q " khome/reader/khome-version$" "$listing"; then
         rm -f "$zip" "$listing"
         fail "That download isn't a khome package. Nothing was changed."
     fi
-    # Everything in a khome package lives in its own places; anything else is refused.
+    # Everything in a khome package lives in khome's own places; anything else is
+    # refused (KOReader's folder and its KUAL menu among them: those are not khome's).
     names="$VAR_TMP/khome-zip.names"
     awk 'NF >= 4 && $2 ~ /^[0-9][0-9-]*$/ { n = $4; for (i = 5; i <= NF; i++) n = n " " $i; print n }' "$listing" >"$names"
-    if grep -q -v -E "$allowed" "$names" || grep -q -F '..' "$names"; then
+    if grep -q -v -E '^(khome/|documents/$|documents/khome|extensions/$|extensions/khome/)' "$names" || grep -q -F '..' "$names"; then
         rm -f "$zip" "$listing" "$names"
         fail "That download has files where they don't belong. Nothing was changed."
     fi
@@ -449,9 +440,9 @@ do_update() { # [--force]
     fi
 
     # Remove files the old version shipped but the new one doesn't.
-    if [ -f "$old_index" ] && [ -f "$new_dir/ota/package.index" ]; then
-        grep -xvFf "$new_dir/ota/package.index" "$old_index" |
-            grep -E "$stale" |
+    if [ -f "$old_index" ] && [ -f "$KOREADER_DIR/ota/package.index" ]; then
+        grep -xvFf "$KOREADER_DIR/ota/package.index" "$old_index" |
+            grep -E '^(extensions/khome/|khome/|documents/khome)' |
             while IFS= read -r f; do
                 case "$f" in '' | *..* | khome/khome.cfg | khome/khome.log) continue ;; esac
                 rm -f "${US:?}/${f:?}"
@@ -466,7 +457,7 @@ do_update() { # [--force]
     rmdir "$DL_DIR" 2>/dev/null
     sync
 
-    now="$(KOREADER_DIR="$new_dir" installed_version)"
+    now="$(installed_version)"
     if [ "$now" != "$LATEST_TAG" ]; then
         say "Warning: expected $LATEST_TAG but the folder now says ${now:-nothing}."
     fi

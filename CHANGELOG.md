@@ -3,6 +3,24 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
+## Unreleased
+
+- **khome lives in its own folder.** Everything of khome's is now in `khome` on a
+  Kindle and in `applications/khome` on a PocketBook, and nothing in a release is named
+  like KOReader's files. KOReader can be installed on the same device: the two share
+  no files and no settings, and khome's updates refuse to write anywhere else.
+- **Your settings move with it.** At its first start this version moves your
+  settings, reading history, fonts and apps out of the old `koreader` folder into
+  khome's own and removes the old folder.
+- **Update from 0.4.1.** 0.4.1 installs this version from Settings → Updates like any
+  other. 0.4.0 and older can't (they say the download isn't a khome package and
+  change nothing): copy the download to the device by hand once, as in the install
+  guide, and start khome.
+- **PocketBook:** "Open with" in the PocketBook's own library now lists khome under
+  its own name.
+- **Apps:** a KOReader package in the Kindle's app manager is marked "Separate from
+  khome" instead of "Part of khome".
+
 ## 0.4.1 (2026-12-04)
 
 - **A new on-screen keyboard.** khome has its own keyboard now, in every text box and

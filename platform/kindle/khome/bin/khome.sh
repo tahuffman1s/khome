@@ -446,6 +446,9 @@ if [ -f "$UPDATE_LOCK" ]; then
     exit 0
 fi
 
+# Coming from khome 0.4 or older: bring the settings along (see khomelib.sh).
+kh_move_in
+
 if [ ! -f "$KOREADER_SH" ]; then
     go_stock "khome's files are missing ($KOREADER_SH); starting the Kindle's own interface."
 fi

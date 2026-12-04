@@ -22,9 +22,9 @@ name="$(basename "$ZIP")"
 
 # --- a PocketBook package ------------------------------------------------------------
 check_pocketbook() {
-    K=applications/koreader
+    K=applications/khome
     check "named khome-<build>-v<version>.zip" sh -c "echo '$name' | grep -Eq '^khome-(pocketbook|pocketbookhf)(-debug)?-v[0-9]+\.[0-9]+\.[0-9]+(-.*)?\.zip$'"
-    for f in applications/khome.app system/bin/koreader.app \
+    for f in applications/khome.app system/bin/khome.app \
         $K/reader.lua $K/luajit $K/fbink $K/unpack $K/git-rev $K/khome-version $K/ota/package.index \
         $K/khome/boot-forwarder.sh $K/khome/release.cfg $K/data/ca-bundle.crt \
         $K/plugins/khome.koplugin/main.lua $K/plugins/khome.koplugin/khome_platform.lua \
@@ -34,11 +34,12 @@ check_pocketbook() {
     done
     check "only applications/ and system/ at the top level" sh -c "! grep -v -E '^(applications|system)/' '$LIST' | grep -q ."
     check "khome's launcher is the only app in the PocketBook's list" sh -c "[ \"\$(grep -c -E '^applications/[^/]+\.app$' '$LIST')\" = 1 ]"
-    check "nothing inside the engine folder is named like an app" sh -c "! grep -q -E '^applications/koreader/.*\.app$' '$LIST'"
+    check "nothing inside the engine folder is named like an app" sh -c "! grep -q -E '^applications/khome/.*\.app$' '$LIST'"
     check "never ships a home screen: starting with the PocketBook is the owner's switch" sh -c "! grep -q -E '^system/bin/(bookshelf|taskmgr|explorer|scanner)\.app$' '$LIST'"
-    check "the only file for the PocketBook's system folder is the 'open with' forwarder" sh -c "[ \"\$(grep -E '^system/' '$LIST' | grep -v '/$' | tr '\n' ' ')\" = 'system/bin/koreader.app ' ]"
-    check "does not ship test tools or specs" sh -c "! grep -q -E '^applications/koreader/(tools|spec)/' '$LIST'"
+    check "the only file for the PocketBook's system folder is the 'open with' forwarder" sh -c "[ \"\$(grep -E '^system/' '$LIST' | grep -v '/$' | tr '\n' ' ')\" = 'system/bin/khome.app ' ]"
+    check "does not ship test tools or specs" sh -c "! grep -q -E '^applications/khome/(tools|spec)/' '$LIST'"
     check "no file names with spaces (the manifest and updater split on them)" sh -c "! grep -q ' ' '$LIST'"
+    check "nothing named like KOReader's own files (both can be on one PocketBook)" sh -c "! grep -q -E '^(applications/koreader(/|\.app$)|system/bin/koreader\.app$)' '$LIST'"
     version="$(content $K/khome-version | head -n 1)"
     check "khome version file says v<major>.<minor>.<patch>... ($version)" sh -c "echo '$version' | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+'"
     check "zip name carries that version" sh -c "echo '$name' | grep -qF -- '-$version.zip'"
@@ -46,7 +47,7 @@ check_pocketbook() {
     check "update channel is set ($repo)" sh -c "[ -n '$repo' ] && [ '$repo' != OWNER/khome ]"
     check "the launcher is complete (ends with the line the forwarder looks for)" sh -c "[ \"\$(unzip -p '$ZIP' applications/khome.app | tail -n 1)\" = '# khome-launcher-end' ]"
     check "the forwarder is khome's, and marked so" sh -c "unzip -p '$ZIP' $K/khome/boot-forwarder.sh | grep -q '^# khome-boot-forwarder'"
-    check "the 'open with' forwarder goes to khome's launcher" sh -c "unzip -p '$ZIP' system/bin/koreader.app | grep -q 'applications/khome.app'"
+    check "the 'open with' forwarder goes to khome's launcher" sh -c "unzip -p '$ZIP' system/bin/khome.app | grep -q 'applications/khome.app'"
     MAN="$(mktemp)"
     content $K/ota/package.index >"$MAN"
     for f in applications/khome.app $K/reader.lua $K/khome/boot-forwarder.sh; do
@@ -68,9 +69,9 @@ esac
 # --- a Kindle package ----------------------------------------------------------------
 check "named khome-<build>-v<version>.zip" sh -c "echo '$name' | grep -Eq '^khome-(kindle|kindlehf|kindlepw2|kindle-legacy)(-debug)?-v[0-9]+\.[0-9]+\.[0-9]+(-.*)?\.zip$'"
 
-for f in koreader/reader.lua koreader/koreader.sh koreader/luajit koreader/fbink koreader/git-rev \
-    koreader/khome-version koreader/ota/package.index \
-    koreader/plugins/khome.koplugin/main.lua koreader/plugins/inkterm.koplugin/main.lua \
+for f in khome/reader/reader.lua khome/reader/koreader.sh khome/reader/luajit khome/reader/fbink khome/reader/git-rev \
+    khome/reader/khome-version khome/reader/ota/package.index \
+    khome/reader/plugins/khome.koplugin/main.lua khome/reader/plugins/inkterm.koplugin/main.lua \
     khome/khome.conf khome/khome.cfg.sample khome/release.cfg \
     khome/bin/khome.sh khome/bin/khomelib.sh khome/bin/khomerecovery.sh khome/bin/khomectl.sh khome/bin/khomeupdate.sh \
     documents/khome.sh documents/khome-install.sh documents/khome-update.sh documents/khome-check.sh documents/khome-uninstall.sh \
@@ -79,11 +80,13 @@ for f in koreader/reader.lua koreader/koreader.sh koreader/luajit koreader/fbink
 done
 
 check "does not ship the user's settings file (updates must never replace it)" sh -c "! grep -qx 'khome/khome.cfg' '$LIST'"
-check "does not ship test tools or specs" sh -c "! grep -q -E '^koreader/(tools|spec)/' '$LIST'"
-check "only khome's folders at the top level" sh -c "! grep -v -E '^(koreader|khome|documents|extensions)/' '$LIST' | grep -q ."
+check "does not ship test tools or specs" sh -c "! grep -q -E '^khome/reader/(tools|spec)/' '$LIST'"
+check "only khome's folders at the top level" sh -c "! grep -v -E '^(khome|documents|extensions)/' '$LIST' | grep -q ."
+check "nothing named like KOReader's own files (both can be on one Kindle)" sh -c "! grep -q -E '^(koreader|extensions/koreader)(/|$)' '$LIST'"
+check "in documents/ and extensions/, only khome's own items" sh -c "! grep -E '^(documents|extensions)/.' '$LIST' | grep -v -E '^(documents/khome|extensions/khome/)' | grep -q ."
 check "no file names with spaces (the manifest and updater split on them)" sh -c "! grep -q ' ' '$LIST'"
 
-version="$(content koreader/khome-version | head -n 1)"
+version="$(content khome/reader/khome-version | head -n 1)"
 check "khome version file says v<major>.<minor>.<patch>... ($version)" sh -c "echo '$version' | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+'"
 check "zip name carries that version" sh -c "echo '$name' | grep -qF -- '-$version.zip'"
 repo="$(content khome/release.cfg | sed -n 's/^RELEASE_REPO=//p')"
@@ -92,8 +95,8 @@ check "boot job holds the Kindle interface back" sh -c "unzip -p '$ZIP' khome/kh
 
 # The manifest drives the removal of stale files on update: it must list khome's files too.
 MAN="$(mktemp)"
-content koreader/ota/package.index >"$MAN"
-for f in koreader/reader.lua khome/bin/khome.sh documents/khome-install.sh extensions/khome/menu.json; do
+content khome/reader/ota/package.index >"$MAN"
+for f in khome/reader/reader.lua khome/bin/khome.sh documents/khome-install.sh extensions/khome/menu.json; do
     check "manifest lists $f" grep -qx -- "$f" "$MAN"
 done
 rm -f "$MAN"

@@ -3,7 +3,7 @@
 What changed for someone using khome. One section per release; the release workflow
 copies a version's section into its release notes.
 
-## Unreleased
+## 0.5.0 (2026-12-04)
 
 - **khome lives in its own folder.** Everything of khome's is now in `khome` on a
   Kindle and in `applications/khome` on a PocketBook, and nothing in a release is named

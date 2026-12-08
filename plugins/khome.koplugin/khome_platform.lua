@@ -83,7 +83,8 @@ Platform.FEATURES = {
 Platform.PATHS = {
     kindle = { us = "/mnt/us", var_tmp = "/var/tmp", var_local = "/var/local", books = "documents" },
     pocketbook = { us = "/mnt/ext1", var_tmp = "/tmp", var_local = "/var/local" },
-    eros = { us = "/mnt/ext1", var_tmp = "/tmp", var_local = "/var/local" },
+    -- The launcher says where the card is (EROS_STORAGE), as it does to the device layer.
+    eros = { us = os.getenv("EROS_STORAGE") or "/mnt/ext1", var_tmp = "/tmp", var_local = "/var/local" },
     other = { us = "/mnt/us", var_tmp = "/var/tmp", var_local = "/var/local", books = "documents" },
 }
 

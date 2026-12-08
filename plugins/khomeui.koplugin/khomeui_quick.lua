@@ -13,6 +13,7 @@ local UIManager = require("ui/uimanager")
 local VerticalGroup = require("ui/widget/verticalgroup")
 local VerticalSpan = require("ui/widget/verticalspan")
 local _ = require("gettext")
+local T = require("ffi/util").template
 
 local Kit = require("khomekit")
 
@@ -80,7 +81,21 @@ local function wifiRow(shell)
     local NetworkMgr = require("ui/network/manager")
     return Kit.toggleRow{
         title = _("Wi-Fi"),
-        subtitle = _("Needed for the store and for sending books to this device."),
+        -- The network in use, as on the Wi-Fi settings page.
+        subtitle = function()
+            local ok_on, on = pcall(NetworkMgr.isWifiOn, NetworkMgr)
+            if not (ok_on and on) then
+                return _("Needed for the store and for sending books to this device.")
+            end
+            local ok_c, connected = pcall(NetworkMgr.isConnected, NetworkMgr)
+            if ok_c and connected then
+                local ok_nw, nw = pcall(NetworkMgr.getCurrentNetwork, NetworkMgr)
+                if ok_nw and nw and nw.ssid then
+                    return T(_("Connected to %1"), nw.ssid)
+                end
+            end
+            return _("Not connected")
+        end,
         checked_func = function()
             local ok, on = pcall(NetworkMgr.isWifiOn, NetworkMgr)
             return ok and on
@@ -91,7 +106,10 @@ local function wifiRow(shell)
                 shell:updateStatus()
             end
             if on then
-                NetworkMgr:toggleWifiOn(done)
+                -- Interactive: with no known network in range, show the list of
+                -- networks (the one Settings > Wi-Fi > Choose a network shows)
+                -- instead of failing quietly.
+                NetworkMgr:toggleWifiOn(done, false, true)
             else
                 NetworkMgr:toggleWifiOff(done)
             end

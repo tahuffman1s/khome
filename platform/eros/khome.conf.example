@@ -1,0 +1,42 @@
+# Settings for khome's launcher on eros (applications/khome/eros/khome.sh).
+# Copy to eros/khome.conf on the card and remove the "#" of what you want to change.
+# The file is read by the shell: NAME=value, no spaces around "=".
+
+# How screen updates are sent to the e-ink driver.
+#   mxcfb   the stock PocketBook calls, as KOReader used them before InkView (default)
+#   native  the eros driver's own call; nothing waits for the panel. Faster. Turn it
+#           on once the screen has been seen working with mxcfb.
+#EROS_FB=native
+
+# With EROS_FB=native: 1 = in partial greyscale updates, pixels that go between pure
+# black and pure white use the fast waveform. Quicker page changes, more ghosting.
+#EROS_FAST_TEXT=1
+
+# If touches land in the wrong place: any of swap, mirror_x, mirror_y (comma
+# separated). Tap each corner and read the positions in the log (KHOME_DEBUG=1).
+#EROS_TOUCH=mirror_x
+
+# The frontlight's cold and warm LEDs are the other way round.
+#EROS_FL_SWAP=1
+
+# Run khome as root instead of the user "reader". Only for finding out whether a
+# problem is one of permissions.
+#KHOME_USER=root
+
+# Where khome's own output goes.
+#   file   applications/khome/crash.log on the card (default); the launcher copies
+#          the last lines to the kernel log when khome stops unexpectedly
+#   kmsg   everything to the kernel log (it is small: old lines fall out)
+#KHOME_LOG=kmsg
+
+# 1 = khome writes debug lines (every input event, every screen update).
+#KHOME_DEBUG=1
+
+# Starts in a row that ended in a crash before the launcher gives up and leaves the
+# device to the USB shell.
+#KHOME_MAX_FAILS=5
+
+# 1 = keep a compiled copy of khome's Lua on the card (cache/eros-bc, about 11 MB)
+# and load that instead of parsing the source at every start. The first start after
+# turning it on, and after every khome update, takes longer: the copy is made then.
+#EROS_BYTECODE=1

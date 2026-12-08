@@ -1,6 +1,7 @@
-# khome: test, build the Kindle and PocketBook packages, and publish releases.
+# khome: test, build the Kindle, PocketBook and eros packages, and publish releases.
 #
 #   every push / pull request   run the khome test suites and build every package
+#                               (eros: the pocketbook build plus platform/eros)
 #   a tag like v1.2.3           the same, then publish a GitHub release with the zips and
 #                               sha256sums.txt (what khome's updater on the device looks for)
 #
@@ -105,10 +106,35 @@ jobs:
           path: khome-${{ matrix.target }}-v*.zip
           if-no-files-found: error
 
+  eros:
+    name: Build eros
+    # eros (the owner's own system for the PocketBook InkPad Lite) runs the same ARM
+    # build as "pocketbook"; platform/eros/package.py makes its package out of that one.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download the pocketbook package
+        uses: actions/download-artifact@v4
+        with:
+          name: khome-pocketbook
+          path: pb
+      - name: Build the eros package
+        run: python3 platform/eros/package.py pb/khome-pocketbook-v*.zip .
+      - name: Check the package
+        run: sh tools/khome-tests/check_release_zip.sh khome-eros-v*.zip
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: khome-eros
+          path: khome-eros-v*.zip
+          if-no-files-found: error
+
   release:
     name: Publish release
     if: github.ref_type == 'tag'
-    needs: [test, build]
+    needs: [test, build, eros]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -125,7 +151,7 @@ jobs:
           cd dist
           ls -l
           # Every package must carry exactly this tag's version.
-          for target in kindlehf kindlepw2 kindle pocketbook pocketbookhf; do
+          for target in kindlehf kindlepw2 kindle pocketbook pocketbookhf eros; do
             test -f "khome-${target}-${GITHUB_REF_NAME}.zip"
           done
           sha256sum khome-*-"${GITHUB_REF_NAME}".zip > sha256sums.txt

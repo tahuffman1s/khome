@@ -14,6 +14,7 @@ their state are in `PLAN.md`; every edit to upstream KOReader files is listed in
 |---|---|
 | `platform/kindle/khome/` | Device side, POSIX sh: upstart job, supervisor (`bin/khome.sh`), Recovery, installer (`khomectl.sh`), updater (`khomeupdate.sh`), scriptlets, KUAL menu |
 | `platform/pocketbook/khome/` | PocketBook device side, POSIX sh: the launcher (`khome.app`), the boot forwarder (`bookshelf.app`), the "open with" forwarder |
+| `platform/eros/` | eros (the owner's own system for the PB970): the launcher, device layer and e-ink calls added to the pocketbook build, and `package.py`, which makes the eros zip (`platform/eros/README.md`) |
 | `plugins/khome.koplugin/` | System features: device info, Wi-Fi, KPM apps, power, updates, file transfer. `khome_platform.lua` is the one place that knows what differs between a Kindle and a PocketBook |
 | `plugins/khomeui.koplugin/` | The interface: home, library, bottom bar, quick settings, Settings, first run, and the menu inside a book (`khomeui_reader.lua`). Also the shared UI kit (`khomekit.lua`) and the on-screen keyboard (`khomeui_keyboard.lua`), which takes the place of KOReader's |
 | `plugins/khomeui.koplugin/apps/` | Built-in apps (Terminal, Remote access, Buttons, …): `app.json` + `main.lua` each, the same format as store apps (`khome_apps.lua`, `khome_appstore.lua`; repositories like `tahuffman1s/khome-apps`, a separate repo) |

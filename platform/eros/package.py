@@ -7,13 +7,13 @@ eros is its owner's own system for the PocketBook InkPad Lite (PB970): its own
 kernel and e-ink driver, no PocketBook firmware. It runs the same ARM build as the
 "pocketbook" target (soft-float, /lib/ld-linux.so.3), so the package is that build,
 minus what only works with PocketBook's firmware underneath, plus the files in
-platform/eros/overlay (the launcher, the device layer, the e-ink and input calls).
+platform/eros/overlay (the launcher, its root helper and settings). The device layer
+itself is part of every build (frontend/device/eros/), like any other device's.
 
 Result: OUTDIR/khome-eros-<version>.zip (default OUTDIR: the current folder), laid
 out like the card it is copied to:
 
-  applications/khome/      khome, with eros/, frontend/device/eros/ and three files
-                           in ffi/ added
+  applications/khome/      khome, with eros/ added
   eros/khome.conf.example  settings for the launcher
 
 The overlay only adds files: if one would replace a file of the PocketBook build,

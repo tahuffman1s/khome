@@ -8,18 +8,23 @@ khome adds to run there.
 
 | Path | What |
 |---|---|
-| `overlay/eros/` | The launcher (`khome.sh`, started as root by the root filesystem), the root helper (`helper.sh`), the start-up hook (`init.lua`, loaded through `LUA_INIT`), compiled-Lua support, the read-ahead list |
-| `overlay/frontend/device/eros/` | The device layer: screen, input, frontlight (`powerd.lua`), Wi-Fi |
-| `overlay/ffi/` | The e-ink driver's calls (`eros_eink_h.lua`, `framebuffer_eros.lua`) and the input devices (`input_eros.lua`) |
+| `overlay/eros/` | The launcher (`khome.sh`, started as root by the root filesystem), the root helper (`helper.sh`), the compiled-Lua cache (`init.lua`, `bytecode.lua`, `precompile.lua`), the read-ahead list |
 | `khome.conf.example` | The launcher's settings, copied to `eros/khome.conf` on the card |
 | `package.py` | Makes `khome-eros-v<version>.zip` out of the pocketbook build |
+
+The rest is in khome like any other device:
+
+| Path | What |
+|---|---|
+| `frontend/device/eros/` | The device layer: `device.lua`, the screen (`framebuffer.lua`, `eink_h.lua`: the e-ink driver's calls), input (`input.lua`), frontlight and battery (`powerd.lua`), Wi-Fi through the root helper |
+| `frontend/device.lua` | Picks it when `/etc/eros/release` exists (`KHOME_CHANGES.md`) |
+| `plugins/khome.koplugin/khome_platform.lua` | `"eros"`: what khome does there (`Platform.isEros()`, `Platform.has`) |
 
 eros runs the same ARM build as the `pocketbook` target, so there is no eros build of
 the engine: CI builds `pocketbook`, then
 
     python3 platform/eros/package.py khome-pocketbook-v<version>.zip
 
-leaves out what only works with PocketBook's firmware and adds the overlay. The overlay
-only adds files: nothing of khome or KOReader is replaced, and the device is chosen by
-`init.lua` at start, not by `frontend/device.lua`. The zip is laid out like the card:
-unpack it onto the card's first (FAT) partition.
+leaves out what only works with PocketBook's firmware and adds the overlay, which only
+adds files. The zip is laid out like the card: unpack it onto the card's first (FAT)
+partition.

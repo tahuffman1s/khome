@@ -2,6 +2,13 @@ local util = require("ffi/util")
 local Version = require("version")
 
 local function probeDevice()
+    -- khome: eros (its owner's own system for the PocketBook InkPad Lite) runs the
+    --        pocketbook build, so the platform word cannot tell it apart; its root
+    --        filesystem's /etc/eros/release does.
+    local eros_release = os.getenv("EROS_RELEASE") or "/etc/eros/release"
+    if require("libs/libkoreader-lfs").attributes(eros_release, "mode") == "file" then
+        return require("device/eros/device")
+    end
     local platform = Version:getCurrentPlatform()
     if platform then
         if platform:sub(1, #"android") == "android" then

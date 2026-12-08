@@ -40,7 +40,7 @@ KHOME_MAX_FAILS=5
 KHOME_RESTART_DELAY=2
 # Shorter than this and a run counts as a failed start.
 KHOME_MIN_RUN=30
-EROS_FB=${EROS_FB:-mxcfb}
+EROS_FB=${EROS_FB:-native}
 EROS_TOUCH=${EROS_TOUCH:-}
 EROS_FL_SWAP=${EROS_FL_SWAP:-0}
 EROS_BYTECODE=${EROS_BYTECODE:-0}

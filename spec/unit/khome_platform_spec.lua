@@ -14,6 +14,7 @@ describe("khome platform", function()
         return {
             isKindle = function() return kind == "kindle" end,
             isPocketBook = function() return kind == "pocketbook" end,
+            isEros = function() return kind == "eros" end,
         }
     end
 
@@ -21,6 +22,7 @@ describe("khome platform", function()
         it("is told by the reading engine", function()
             assert.are.equal("kindle", Platform.id(env({}), device("kindle")))
             assert.are.equal("pocketbook", Platform.id(env({}), device("pocketbook")))
+            assert.are.equal("eros", Platform.id(env({}), device("eros")))
             assert.are.equal("other", Platform.id(env({}), device("kobo")))
         end)
 
@@ -86,6 +88,25 @@ describe("khome platform", function()
             assert.is_false(Platform.has("firewall", "other"))
         end)
 
+        it("on eros: keeps the clock itself, and nothing of the PocketBook firmware's", function()
+            assert.is_true(Platform.has("own_clock", "eros"))
+            for _, feature in ipairs({ "boot", "staged_updates", "recovery", "kpm", "sleep_screen",
+                "kindle_store", "firewall" }) do
+                assert.is_false(Platform.has(feature, "eros"), feature)
+            end
+        end)
+
+        it("asks each time about what depends on how the device was put together", function()
+            -- eros lists networks only with its Wi-Fi control script, which isn't here.
+            assert.is_false(Platform.has("network_list", "eros"))
+            local asked = 0
+            Platform.FEATURES.test = { radio = function() asked = asked + 1 return true end }
+            assert.is_true(Platform.has("radio", "test"))
+            assert.is_true(Platform.has("radio", "test"))
+            assert.are.equal(2, asked)
+            Platform.FEATURES.test = nil
+        end)
+
         it("says no to a feature nobody has heard of", function()
             assert.is_false(Platform.has("teleport", "kindle"))
         end)
@@ -96,6 +117,14 @@ describe("khome platform", function()
             local paths = Platform.paths("kindle")
             assert.are.equal("/mnt/us", paths.us)
             assert.are.equal("/var/tmp", paths.var_tmp)
+        end)
+
+        it("is the card on eros, as on a PocketBook", function()
+            local paths = Platform.paths("eros")
+            assert.are.equal("/mnt/ext1", paths.us)
+            assert.are.equal("/tmp", paths.var_tmp)
+            assert.are.equal("PocketBook", Platform.name("eros"))
+            assert.are.equal("Restart the PocketBook", Platform.text("Restart the Kindle", "eros"))
         end)
 
         it("is the internal storage on a PocketBook, with /tmp for scratch files", function()

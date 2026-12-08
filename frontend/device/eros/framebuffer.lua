@@ -11,13 +11,13 @@ calling itself a PocketBook, and adds a second way of sending updates.
 
 Two ways to send an update, chosen with `update_api` (the launcher passes EROS_FB):
 
-  "mxcfb"   (default) the stock calls, through KOReader's mxc_update. Behaves like
-            KOReader did on a PocketBook before InkView: a flashing update waits for
-            itself to finish, a GC16 update first waits for the one before it.
-  "native"  the driver's own EROS_IOC_UPDATE. Nothing ever waits: the driver starts
-            idle pixels on the next panel frame and re-targets busy ones itself, so
-            a tap is answered while the previous page is still settling. Not the
-            default until the driver has been seen drawing on the device.
+  "native"  (default) the driver's own EROS_IOC_UPDATE. Nothing ever waits: the
+            driver starts idle pixels on the next panel frame and re-targets busy
+            ones itself, so a tap is answered while the previous page is still
+            settling. Quicker to the eye than "mxcfb" on the device (2026-12-08).
+  "mxcfb"   the stock calls, through KOReader's mxc_update. Behaves like KOReader
+            did on a PocketBook before InkView: a flashing update waits for itself
+            to finish, a GC16 update first waits for the one before it.
 
 The first update after start is always sent as a full flashing GC16 of the whole
 screen, whatever was asked for: the driver assumes a white panel at boot and says the
@@ -28,7 +28,7 @@ local ffi = require("ffi")
 local C = ffi.C
 
 require("ffi/posix_h")
-require("ffi/eros_eink_h")
+require("device/eros/eink_h")
 
 local function yes() return true end
 
@@ -36,7 +36,7 @@ local function yes() return true end
 local EBUSY = 16
 
 local framebuffer = {
-    update_api = "mxcfb",
+    update_api = "native",
     -- Longest we wait for the panel when something asks us to (ms).
     wait_timeout_ms = 5000,
     _eros_first_update = true,

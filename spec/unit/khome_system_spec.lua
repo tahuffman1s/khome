@@ -44,6 +44,28 @@ describe("khome system", function()
         assert.is_string(System.wifiInterface())
     end)
 
+    it("on eros, names the system it runs on as the firmware", function()
+        local ffi = require("ffi")
+        pcall(ffi.cdef, "int setenv(const char *, const char *, int); int unsetenv(const char *);")
+        local Platform = require("khome_platform")
+        local release = os.tmpname()
+        local f = io.open(release, "w")
+        f:write("6e6d846\n")
+        f:close()
+        local isEros = Platform.isEros
+        Platform.isEros = function() return true end
+        ffi.C.setenv("EROS_RELEASE", release, 1)
+        local firmware, serial = System.firmware(), System.serial()
+        ffi.C.setenv("EROS_RELEASE", release .. ".missing", 1)
+        local missing = System.firmware()
+        ffi.C.unsetenv("EROS_RELEASE")
+        Platform.isEros = isEros
+        os.remove(release)
+        assert.are.equal("eros 6e6d846", firmware)
+        assert.is_nil(serial)
+        assert.is_nil(missing)
+    end)
+
     it("describes the device in sections, off a Kindle too", function()
         local sections = System.about()
         assert.is_true(#sections >= 3)

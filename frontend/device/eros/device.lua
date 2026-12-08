@@ -3,8 +3,8 @@ khome's device layer for eros: the PocketBook InkPad Lite (PB970) running the er
 kernel and root filesystem instead of PocketBook's firmware. No InkView: everything
 goes through plain Linux interfaces.
 
-  screen      /dev/fb0 of the eros e-ink driver          ffi/framebuffer_eros.lua
-  input       /dev/input/event* (touch, keys, power)     ffi/input_eros.lua
+  screen      /dev/fb0 of the eros e-ink driver          device/eros/framebuffer.lua
+  input       /dev/input/event* (touch, keys, power)     device/eros/input.lua
   light,      sysfs                                      device/eros/powerd.lua
   battery
   Wi-Fi,      the root helper started by the launcher    eros/helper.sh
@@ -12,10 +12,12 @@ goes through plain Linux interfaces.
   power off,  left to the launcher: a word in $KHOME_VAR_TMP/khome.action, then quit
   restart
 
-Chosen by eros/init.lua, not by frontend/device.lua.
+Chosen by frontend/device.lua when /etc/eros/release exists (the eros root
+filesystem's own file; EROS_RELEASE moves it for tests): eros runs the same build as
+a PocketBook, so the build's platform word cannot tell them apart.
 
 Environment (all optional; the launcher eros/khome.sh documents and sets them):
-  EROS_FB            "mxcfb" (default) or "native": see ffi/framebuffer_eros.lua
+  EROS_FB            "native" (default) or "mxcfb": see device/eros/framebuffer.lua
   EROS_FB_DEV        framebuffer device (default /dev/fb0)
   EROS_INPUT_DIR     where the event devices are (default /dev/input)
   EROS_TOUCH         corrections to touch positions, comma separated:
@@ -192,12 +194,12 @@ local function deviceName(event_name)
 end
 
 function Eros:init()
-    self.screen = require("ffi/framebuffer_eros"):new{
+    self.screen = require("device/eros/framebuffer"):new{
         device = self,
         debug = logger.dbg,
         device_node = env("EROS_FB_DEV", "/dev/fb0"),
         is_always_portrait = self.isAlwaysPortrait(),
-        update_api = env("EROS_FB", "mxcfb"),
+        update_api = env("EROS_FB", "native"),
         -- 1: taps and menus with the quick black-and-white waveform, pages with GC16.
         wf_level = G_reader_settings:readSetting("wf_level") or 1,
     }
@@ -207,7 +209,7 @@ function Eros:init()
     self.input = require("device/input"):new{
         device = self,
         -- Given here, frontend/device/input.lua does not go looking for a backend.
-        input = require("ffi/input_eros"),
+        input = require("device/eros/input"),
         event_map = event_map,
     }
 

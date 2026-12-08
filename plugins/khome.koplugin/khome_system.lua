@@ -83,15 +83,22 @@ local function inkviewText(func_name)
 end
 
 --- The device's own software version: "5.18.6 (4612440021)" on a Kindle,
--- something like "U970.6.8.2534" on a PocketBook.
+-- something like "U970.6.8.2534" on a PocketBook, "eros 6e6d846" on eros (the
+-- root filesystem's release: the eros commit it was built from).
 function System.firmware()
     if Platform.isPocketBook() then return inkviewText("GetSoftwareVersion") end
+    if Platform.isEros() then
+        local release = C.readFirstLine(os.getenv("EROS_RELEASE") or "/etc/eros/release")
+        return release and ("eros " .. release) or nil
+    end
     local line = C.readFirstLine(P.prettyversion)
     return line and (line:gsub("^Kindle%s+", "")) or nil
 end
 
 function System.serial()
     if Platform.isPocketBook() then return inkviewText("GetSerialNumber") end
+    -- Not known on eros: the serial number is kept by PocketBook's firmware.
+    if Platform.isEros() then return nil end
     return C.readFirstLine(P.usid)
 end
 

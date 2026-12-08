@@ -3,10 +3,10 @@
 # The file is read by the shell: NAME=value, no spaces around "=".
 
 # How screen updates are sent to the e-ink driver.
-#   mxcfb   the stock PocketBook calls, as KOReader used them before InkView (default)
-#   native  the eros driver's own call; nothing waits for the panel. Faster. Turn it
-#           on once the screen has been seen working with mxcfb.
-#EROS_FB=native
+#   native  the eros driver's own call; nothing waits for the panel (default)
+#   mxcfb   the stock PocketBook calls, as KOReader used them before InkView. Slower;
+#           for comparing, or if native updates misbehave.
+#EROS_FB=mxcfb
 
 # With EROS_FB=native: 1 = in partial greyscale updates, pixels that go between pure
 # black and pure white use the fast waveform. Quicker page changes, more ghosting.

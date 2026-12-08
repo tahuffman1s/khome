@@ -64,7 +64,8 @@ check_eros() {
     for f in $K/reader.lua $K/luajit $K/git-rev $K/khome-version $K/data/ca-bundle.crt \
         $K/eros/khome.sh $K/eros/helper.sh $K/eros/init.lua \
         $K/frontend/device/eros/device.lua $K/frontend/device/eros/powerd.lua \
-        $K/ffi/framebuffer_eros.lua $K/ffi/input_eros.lua $K/ffi/eros_eink_h.lua \
+        $K/frontend/device/eros/framebuffer.lua $K/frontend/device/eros/input.lua \
+        $K/frontend/device/eros/eink_h.lua \
         $K/plugins/khome.koplugin/main.lua $K/plugins/khomeui.koplugin/main.lua \
         eros/khome.conf.example; do
         check "has $f" has "$f"
